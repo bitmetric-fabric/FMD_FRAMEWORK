@@ -4,6 +4,7 @@ import {
   Button,
   Caption1,
   Card,
+  Link,
   makeStyles,
   mergeClasses,
   Spinner,
@@ -132,7 +133,7 @@ export function Overview({ environment, onError, onOpenTable }: ScreenProps) {
                   {errors.map((r) => (
                     <TableRow key={r.LandingzoneEntityId}>
                       <TableCell>
-                        <Button appearance="transparent" size="small" onClick={() => onOpenTable(r.LandingzoneEntityId)}>{tableName(r.SourceSchema, r.SourceName)}</Button>
+                        <Link as="button" onClick={() => onOpenTable(r.LandingzoneEntityId)}>{tableName(r.SourceSchema, r.SourceName)}</Link>
                       </TableCell>
                       <TableCell>{r.DataSourceName}</TableCell>
                       <TableCell>{formatWhen(r.LastErrorAt)}</TableCell>
