@@ -11,6 +11,7 @@ import { DismissRegular } from '@fluentui/react-icons';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { WhoAmI } from '../../rayfin/functions/src/api-types.ts';
 import { client, errorText, signIn, startEmbedded } from './rayfin.ts';
+import { Overview } from './screens/Overview.tsx';
 import { Placeholder } from './screens/Placeholder.tsx';
 import { AppShell } from './shell/AppShell.tsx';
 import { parseEnvironment } from './shell/environment.ts';
@@ -73,7 +74,9 @@ export function App() {
 
   const props: ScreenProps = { environment, onError: setError, onOpenTable, openTable };
   const item = NAV.find((n) => n.key === screen)!;
-  const screens: Partial<Record<ScreenKey, ReactNode>> = {};
+  const screens: Partial<Record<ScreenKey, ReactNode>> = {
+    overview: <Overview {...props} />,
+  };
 
   let body: ReactNode;
   if (signedIn === null) body = <Spinner label="Aanmelden…" />;
