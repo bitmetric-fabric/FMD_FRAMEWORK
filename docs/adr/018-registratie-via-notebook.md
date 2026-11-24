@@ -3,6 +3,9 @@
 Status: Accepted (2026-10-15, akkoord Mitchell; was Proposed sinds 2026-10-13)
 Datum: 2026-10-13
 
+> Aanvulling 2026-11-20: ADR-023 beschrijft een app als tweede voorkant op dezelfde procedure
+> (`sp_RegisterEntities`); de notebook blijft daarnaast bestaan.
+
 ## Context
 
 `templates/registratie/registreer_entiteiten.sql` registreert bronnen en entiteiten via

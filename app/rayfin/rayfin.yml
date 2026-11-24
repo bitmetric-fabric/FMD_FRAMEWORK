@@ -1,0 +1,32 @@
+id: fmd-registratie-app
+name: fmd-registratie-app
+version: 1.0.0
+services:
+  auth:
+    enabled: true
+    scopes:
+      - read:data
+      - write:data
+    password:
+      enabled: false
+    allowedRedirectUris:
+      - http://localhost:5173
+      - http://127.0.0.1:5173
+    fabric:
+      enabled: true
+  data:
+    enabled: false
+    dialect: mssql
+  staticHosting:
+    enabled: true
+    root: frontend
+    folder: dist
+    buildCommand: npm run build
+    indexDocument: index.html
+    assetAccess: protected
+  functions:
+    enabled: true
+    auth:
+      type: application
+  storage:
+    enabled: false

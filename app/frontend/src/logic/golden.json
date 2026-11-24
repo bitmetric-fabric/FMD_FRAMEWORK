@@ -1,0 +1,1439 @@
+{
+ "data": {
+  "workspaceName": "TRIAL INTEGRATION DATA (D)",
+  "workspaceGuid": "00000000-0000-0000-0000-000000000001",
+  "sources": [
+   {
+    "ConnectionName": "CON_AW_SQL",
+    "DataSourceName": "AdventureWorks",
+    "Namespace": "aw",
+    "DataSourceType": "ASQL_01",
+    "LoadGroup": null
+   },
+   {
+    "ConnectionName": "CON_SF",
+    "DataSourceName": "ANALYTICS",
+    "Namespace": "sf",
+    "DataSourceType": "SNOWFLAKE_01",
+    "LoadGroup": "dagelijks"
+   },
+   {
+    "ConnectionName": "CON_NB",
+    "DataSourceName": "NB1",
+    "Namespace": "nb",
+    "DataSourceType": "NOTEBOOK",
+    "LoadGroup": null
+   }
+  ],
+  "entities": [
+   {
+    "Namespace": "aw",
+    "DataSourceName": "AdventureWorks",
+    "DataSourceType": "ASQL_01",
+    "ConnectionName": "CON_AW_SQL",
+    "SourceSchema": "SalesLT",
+    "SourceName": "Customer",
+    "FileName": "SalesLT_Customer",
+    "FileType": "parquet",
+    "IsIncremental": true,
+    "IsIncrementalColumn": "ModifiedDate",
+    "IsActive": true,
+    "CustomNotebookName": null,
+    "TargetSchema": "SalesLT",
+    "TargetName": "Customer",
+    "PrimaryKeys": "CustomerID",
+    "BronzeRules": "[{\"function\": \"normalize_text\", \"columns\": \"FirstName;LastName\", \"parameters\": {\"case\": \"title\"}}]",
+    "SilverRules": null,
+    "IsHistorized": false,
+    "EntityLoadGroup": null,
+    "SourceColumns": null,
+    "SourceFilter": null,
+    "Watermark": "2026-01-01"
+   },
+   {
+    "Namespace": "aw",
+    "DataSourceName": "AdventureWorks",
+    "DataSourceType": "ASQL_01",
+    "ConnectionName": "CON_AW_SQL",
+    "SourceSchema": "SalesLT",
+    "SourceName": "Product",
+    "FileName": "SalesLT_Product",
+    "FileType": "parquet",
+    "IsIncremental": false,
+    "IsIncrementalColumn": null,
+    "IsActive": true,
+    "CustomNotebookName": null,
+    "TargetSchema": "SalesLT",
+    "TargetName": "Product",
+    "PrimaryKeys": "ProductID",
+    "BronzeRules": null,
+    "SilverRules": "[{\"function\": \"deduplicate_keys\", \"columns\": \"ProductID\", \"parameters\": {}}]",
+    "IsHistorized": false,
+    "EntityLoadGroup": null,
+    "SourceColumns": null,
+    "SourceFilter": null,
+    "Watermark": null
+   },
+   {
+    "Namespace": "sf",
+    "DataSourceName": "ANALYTICS",
+    "DataSourceType": "SNOWFLAKE_01",
+    "ConnectionName": "CON_SF",
+    "SourceSchema": "PUBLIC",
+    "SourceName": "ORDERS",
+    "FileName": "PUBLIC_ORDERS",
+    "FileType": "delta",
+    "IsIncremental": false,
+    "IsIncrementalColumn": null,
+    "IsActive": true,
+    "CustomNotebookName": null,
+    "TargetSchema": "PUBLIC",
+    "TargetName": "ORDERS",
+    "PrimaryKeys": "ORDER_ID",
+    "BronzeRules": null,
+    "SilverRules": null,
+    "IsHistorized": true,
+    "EntityLoadGroup": "uurlijks",
+    "SourceColumns": null,
+    "SourceFilter": null,
+    "Watermark": null
+   },
+   {
+    "Namespace": "nb",
+    "DataSourceName": "NB1",
+    "DataSourceType": "NOTEBOOK",
+    "ConnectionName": "CON_NB",
+    "SourceSchema": "custom",
+    "SourceName": "Feed",
+    "FileName": "custom_Feed",
+    "FileType": "parquet",
+    "IsIncremental": false,
+    "IsIncrementalColumn": null,
+    "IsActive": true,
+    "CustomNotebookName": "NB_CUSTOM_FEED",
+    "TargetSchema": "custom",
+    "TargetName": "Feed",
+    "PrimaryKeys": "Id",
+    "BronzeRules": null,
+    "SilverRules": null,
+    "IsHistorized": false,
+    "EntityLoadGroup": null,
+    "SourceColumns": null,
+    "SourceFilter": null,
+    "Watermark": null
+   }
+  ]
+ },
+ "connections": [
+  {
+   "Name": "CON_AW_SQL",
+   "Type": "SQL"
+  },
+  {
+   "Name": "CON_SF",
+   "Type": "SNOWFLAKE"
+  },
+  {
+   "Name": "CON_NB",
+   "Type": "NOTEBOOK"
+  }
+ ],
+ "discovered": [
+  {
+   "alias": "AW",
+   "schema": "SalesLT",
+   "name": "Customer",
+   "Columns": [
+    {
+     "Name": "CustomerID",
+     "Type": "int"
+    },
+    {
+     "Name": "FirstName",
+     "Type": "nvarchar"
+    },
+    {
+     "Name": "LastName",
+     "Type": "nvarchar"
+    },
+    {
+     "Name": "ModifiedDate",
+     "Type": "datetime"
+    }
+   ],
+   "PrimaryKeys": "CustomerID",
+   "ObjectType": "BASE TABLE"
+  },
+  {
+   "alias": "AW",
+   "schema": "SalesLT",
+   "name": "Product",
+   "Columns": [
+    {
+     "Name": "ProductID",
+     "Type": "int"
+    },
+    {
+     "Name": "Name",
+     "Type": "nvarchar"
+    }
+   ],
+   "PrimaryKeys": "ProductID",
+   "ObjectType": "BASE TABLE"
+  },
+  {
+   "alias": "AW",
+   "schema": "SalesLT",
+   "name": "Address",
+   "Columns": [
+    {
+     "Name": "AddressID",
+     "Type": "int"
+    },
+    {
+     "Name": "City",
+     "Type": "nvarchar"
+    }
+   ],
+   "PrimaryKeys": "AddressID",
+   "ObjectType": "BASE TABLE"
+  },
+  {
+   "alias": "SF",
+   "schema": "PUBLIC",
+   "name": "ORDERS",
+   "Columns": [
+    {
+     "Name": "ORDER_ID",
+     "Type": "NUMBER"
+    },
+    {
+     "Name": "ORDER_TS",
+     "Type": "TIMESTAMP_NTZ"
+    },
+    {
+     "Name": "ORDER_DAY",
+     "Type": "DATE"
+    }
+   ],
+   "PrimaryKeys": "ORDER_ID",
+   "ObjectType": "BASE TABLE"
+  },
+  {
+   "alias": "SF",
+   "schema": "PUBLIC",
+   "name": "SHIFTS",
+   "Columns": [
+    {
+     "Name": "SHIFT_ID",
+     "Type": "NUMBER"
+    },
+    {
+     "Name": "TIJD",
+     "Type": "TIME"
+    },
+    {
+     "Name": "WORKED",
+     "Type": "NUMBER"
+    }
+   ],
+   "PrimaryKeys": "SHIFT_ID",
+   "ObjectType": "BASE TABLE"
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "untouched",
+   "ops": [],
+   "payload": {
+    "sources": [],
+    "entities": []
+   },
+   "problems": [],
+   "exported": "sources = table(\"\"\"\n\n\"\"\")\n\nentities = table(\"\"\"\n\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered"
+   }
+  },
+  {
+   "name": "edit a registered table",
+   "ops": [
+    {
+     "op": "set",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Product"
+     ],
+     "field": "PrimaryKeys",
+     "value": "ProductID,Name"
+    },
+    {
+     "op": "set",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Product"
+     ],
+     "field": "LoadGroup",
+     "value": "snel"
+    },
+    {
+     "op": "set",
+     "key": [
+      "SF",
+      "PUBLIC",
+      "ORDERS"
+     ],
+     "field": "IsActive",
+     "value": 0
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "AW",
+      "ConnectionName": "CON_AW_SQL",
+      "DataSourceName": "AdventureWorks",
+      "Namespace": "aw",
+      "DataSourceType": "ASQL_01",
+      "LoadGroup": ""
+     },
+     {
+      "Environment": "*",
+      "Source": "SF",
+      "ConnectionName": "CON_SF",
+      "DataSourceName": "ANALYTICS",
+      "Namespace": "sf",
+      "DataSourceType": "SNOWFLAKE_01",
+      "LoadGroup": "dagelijks"
+     }
+    ],
+    "entities": [
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Product",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Product",
+      "FileName": "SalesLT_Product",
+      "FileType": "parquet",
+      "IsIncremental": 0,
+      "PrimaryKeys": "ProductID,Name",
+      "IsActive": 1,
+      "IsHistorized": 0,
+      "LoadGroup": "snel"
+     },
+     {
+      "Source": "SF",
+      "SourceSchema": "PUBLIC",
+      "SourceName": "ORDERS",
+      "TargetSchema": "PUBLIC",
+      "TargetName": "ORDERS",
+      "FileName": "PUBLIC_ORDERS",
+      "FileType": "delta",
+      "IsIncremental": 0,
+      "PrimaryKeys": "ORDER_ID",
+      "IsActive": 0,
+      "IsHistorized": 1,
+      "LoadGroup": "uurlijks"
+     }
+    ]
+   },
+   "problems": [],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | AW | CON_AW_SQL | AdventureWorks | aw | ASQL_01 | \n* | SF | CON_SF | ANALYTICS | sf | SNOWFLAKE_01 | dagelijks\n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsActive | IsHistorized | LoadGroup\nAW | SalesLT | Product | SalesLT | Product | SalesLT_Product | parquet | ProductID,Name | 0 | 1 | 0 | snel\nSF | PUBLIC | ORDERS | PUBLIC | ORDERS | PUBLIC_ORDERS | delta | ORDER_ID | 0 | 0 | 1 | uurlijks\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "changed",
+    "SF|PUBLIC|ORDERS": "changed",
+    "NB|custom|Feed": "registered"
+   }
+  },
+  {
+   "name": "a changed source writes all its tables",
+   "ops": [
+    {
+     "op": "source",
+     "alias": "AW",
+     "field": "LoadGroup",
+     "value": "nachtelijk"
+    },
+    {
+     "op": "source",
+     "alias": "AW",
+     "field": "HistoryDays",
+     "value": 30
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "AW",
+      "ConnectionName": "CON_AW_SQL",
+      "DataSourceName": "AdventureWorks",
+      "Namespace": "aw",
+      "DataSourceType": "ASQL_01",
+      "LoadGroup": "nachtelijk",
+      "HistoryDays": 30
+     }
+    ],
+    "entities": [
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Customer",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Customer",
+      "FileName": "SalesLT_Customer",
+      "FileType": "parquet",
+      "IsIncremental": 1,
+      "IsIncrementalColumn": "ModifiedDate",
+      "PrimaryKeys": "CustomerID",
+      "IsActive": 1,
+      "IsHistorized": 0
+     },
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Product",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Product",
+      "FileName": "SalesLT_Product",
+      "FileType": "parquet",
+      "IsIncremental": 0,
+      "PrimaryKeys": "ProductID",
+      "IsActive": 1,
+      "IsHistorized": 0
+     }
+    ]
+   },
+   "problems": [],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup | HistoryDays\n* | AW | CON_AW_SQL | AdventureWorks | aw | ASQL_01 | nachtelijk | 30\n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsIncrementalColumn | IsActive | IsHistorized\nAW | SalesLT | Customer | SalesLT | Customer | SalesLT_Customer | parquet | CustomerID | 1 | ModifiedDate | 1 | 0\nAW | SalesLT | Product | SalesLT | Product | SalesLT_Product | parquet | ProductID | 0 |  | 1 | 0\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered"
+   }
+  },
+  {
+   "name": "new tables with defaults",
+   "ops": [
+    {
+     "op": "new",
+     "alias": "AW",
+     "schema": "SalesLT",
+     "name": "Address"
+    },
+    {
+     "op": "select",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Address"
+     ]
+    },
+    {
+     "op": "new",
+     "alias": "SF",
+     "schema": "PUBLIC",
+     "name": "SHIFTS"
+    },
+    {
+     "op": "select",
+     "key": [
+      "SF",
+      "PUBLIC",
+      "SHIFTS"
+     ]
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "AW",
+      "ConnectionName": "CON_AW_SQL",
+      "DataSourceName": "AdventureWorks",
+      "Namespace": "aw",
+      "DataSourceType": "ASQL_01",
+      "LoadGroup": ""
+     },
+     {
+      "Environment": "*",
+      "Source": "SF",
+      "ConnectionName": "CON_SF",
+      "DataSourceName": "ANALYTICS",
+      "Namespace": "sf",
+      "DataSourceType": "SNOWFLAKE_01",
+      "LoadGroup": "dagelijks"
+     }
+    ],
+    "entities": [
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Address",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Address",
+      "FileName": "SalesLT_Address",
+      "FileType": "parquet",
+      "IsIncremental": 0,
+      "PrimaryKeys": "AddressID",
+      "IsActive": 1,
+      "IsHistorized": 0
+     },
+     {
+      "Source": "SF",
+      "SourceSchema": "PUBLIC",
+      "SourceName": "SHIFTS",
+      "TargetSchema": "PUBLIC",
+      "TargetName": "SHIFTS",
+      "FileName": "PUBLIC_SHIFTS",
+      "FileType": "delta",
+      "IsIncremental": 0,
+      "PrimaryKeys": "SHIFT_ID",
+      "IsActive": 1,
+      "IsHistorized": 0
+     }
+    ]
+   },
+   "problems": [
+    {
+     "table": "PUBLIC.SHIFTS",
+     "field": "SourceColumns",
+     "level": "error",
+     "message": "column TIJD is type TIME, which Delta cannot hold (parquet landing: not tested): list the columns in SourceColumns and write TIJD::VARCHAR"
+    }
+   ],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | AW | CON_AW_SQL | AdventureWorks | aw | ASQL_01 | \n* | SF | CON_SF | ANALYTICS | sf | SNOWFLAKE_01 | dagelijks\n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsActive | IsHistorized\nAW | SalesLT | Address | SalesLT | Address | SalesLT_Address | parquet | AddressID | 0 | 1 | 0\nSF | PUBLIC | SHIFTS | PUBLIC | SHIFTS | PUBLIC_SHIFTS | delta | SHIFT_ID | 0 | 1 | 0\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered",
+    "AW|SalesLT|Address": "selected",
+    "SF|PUBLIC|SHIFTS": "selected"
+   }
+  },
+  {
+   "name": "snowflake TIME column without a cast",
+   "ops": [
+    {
+     "op": "new",
+     "alias": "SF",
+     "schema": "PUBLIC",
+     "name": "SHIFTS"
+    },
+    {
+     "op": "select",
+     "key": [
+      "SF",
+      "PUBLIC",
+      "SHIFTS"
+     ]
+    },
+    {
+     "op": "set",
+     "key": [
+      "SF",
+      "PUBLIC",
+      "SHIFTS"
+     ],
+     "field": "SourceColumns",
+     "value": "SHIFT_ID,WORKED"
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "SF",
+      "ConnectionName": "CON_SF",
+      "DataSourceName": "ANALYTICS",
+      "Namespace": "sf",
+      "DataSourceType": "SNOWFLAKE_01",
+      "LoadGroup": "dagelijks"
+     }
+    ],
+    "entities": [
+     {
+      "Source": "SF",
+      "SourceSchema": "PUBLIC",
+      "SourceName": "SHIFTS",
+      "TargetSchema": "PUBLIC",
+      "TargetName": "SHIFTS",
+      "FileName": "PUBLIC_SHIFTS",
+      "FileType": "delta",
+      "IsIncremental": 0,
+      "PrimaryKeys": "SHIFT_ID",
+      "IsActive": 1,
+      "IsHistorized": 0,
+      "SourceColumns": "SHIFT_ID,WORKED"
+     }
+    ]
+   },
+   "problems": [],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | SF | CON_SF | ANALYTICS | sf | SNOWFLAKE_01 | dagelijks\n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsActive | IsHistorized | SourceColumns\nSF | PUBLIC | SHIFTS | PUBLIC | SHIFTS | PUBLIC_SHIFTS | delta | SHIFT_ID | 0 | 1 | 0 | SHIFT_ID,WORKED\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered",
+    "SF|PUBLIC|SHIFTS": "selected"
+   }
+  },
+  {
+   "name": "snowflake TIME column with a cast",
+   "ops": [
+    {
+     "op": "new",
+     "alias": "SF",
+     "schema": "PUBLIC",
+     "name": "SHIFTS"
+    },
+    {
+     "op": "select",
+     "key": [
+      "SF",
+      "PUBLIC",
+      "SHIFTS"
+     ]
+    },
+    {
+     "op": "set",
+     "key": [
+      "SF",
+      "PUBLIC",
+      "SHIFTS"
+     ],
+     "field": "SourceColumns",
+     "value": "SHIFT_ID,TIJD::VARCHAR,WORKED"
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "SF",
+      "ConnectionName": "CON_SF",
+      "DataSourceName": "ANALYTICS",
+      "Namespace": "sf",
+      "DataSourceType": "SNOWFLAKE_01",
+      "LoadGroup": "dagelijks"
+     }
+    ],
+    "entities": [
+     {
+      "Source": "SF",
+      "SourceSchema": "PUBLIC",
+      "SourceName": "SHIFTS",
+      "TargetSchema": "PUBLIC",
+      "TargetName": "SHIFTS",
+      "FileName": "PUBLIC_SHIFTS",
+      "FileType": "delta",
+      "IsIncremental": 0,
+      "PrimaryKeys": "SHIFT_ID",
+      "IsActive": 1,
+      "IsHistorized": 0,
+      "SourceColumns": "SHIFT_ID,TIJD::VARCHAR,WORKED"
+     }
+    ]
+   },
+   "problems": [],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | SF | CON_SF | ANALYTICS | sf | SNOWFLAKE_01 | dagelijks\n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsActive | IsHistorized | SourceColumns\nSF | PUBLIC | SHIFTS | PUBLIC | SHIFTS | PUBLIC_SHIFTS | delta | SHIFT_ID | 0 | 1 | 0 | SHIFT_ID,TIJD::VARCHAR,WORKED\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered",
+    "SF|PUBLIC|SHIFTS": "selected"
+   }
+  },
+  {
+   "name": "cast on a non-snowflake source and a filter with a semicolon",
+   "ops": [
+    {
+     "op": "set",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Product"
+     ],
+     "field": "SourceColumns",
+     "value": "ProductID,Name::VARCHAR"
+    },
+    {
+     "op": "set",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Product"
+     ],
+     "field": "SourceFilter",
+     "value": "Name <> 'x'; DROP TABLE y"
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "AW",
+      "ConnectionName": "CON_AW_SQL",
+      "DataSourceName": "AdventureWorks",
+      "Namespace": "aw",
+      "DataSourceType": "ASQL_01",
+      "LoadGroup": ""
+     }
+    ],
+    "entities": [
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Product",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Product",
+      "FileName": "SalesLT_Product",
+      "FileType": "parquet",
+      "IsIncremental": 0,
+      "PrimaryKeys": "ProductID",
+      "IsActive": 1,
+      "IsHistorized": 0,
+      "SourceColumns": "ProductID,Name::VARCHAR",
+      "SourceFilter": "Name <> 'x'; DROP TABLE y"
+     }
+    ]
+   },
+   "problems": [
+    {
+     "table": "SalesLT.Product",
+     "field": "SourceColumns",
+     "level": "error",
+     "message": "column Name: a cast (name::TYPE) is only supported for SNOWFLAKE_01"
+    },
+    {
+     "table": "SalesLT.Product",
+     "field": "SourceColumns",
+     "level": "warning",
+     "message": "taking columns away from a table that is already in Bronze makes the Bronze merge fail (DELTA_MERGE_UNRESOLVED_EXPRESSION, tested 2026-10-20): drop the Bronze and Silver table first. Adding columns is not tested"
+    },
+    {
+     "table": "SalesLT.Product",
+     "field": "SourceColumns",
+     "level": "warning",
+     "message": "a cast changes the type of the column in the landing zone; for a table already in Bronze the merge can fail on the type change (not tested)"
+    },
+    {
+     "table": "SalesLT.Product",
+     "field": "SourceFilter",
+     "level": "error",
+     "message": "must be one predicate: no semicolon"
+    }
+   ],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | AW | CON_AW_SQL | AdventureWorks | aw | ASQL_01 | \n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsActive | IsHistorized | SourceColumns | SourceFilter\nAW | SalesLT | Product | SalesLT | Product | SalesLT_Product | parquet | ProductID | 0 | 1 | 0 | ProductID,Name::VARCHAR | Name <> 'x'; DROP TABLE y\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "changed",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered"
+   }
+  },
+  {
+   "name": "columns and filter on a type that does not take them",
+   "ops": [
+    {
+     "op": "set",
+     "key": [
+      "NB",
+      "custom",
+      "Feed"
+     ],
+     "field": "SourceColumns",
+     "value": "Id"
+    },
+    {
+     "op": "set",
+     "key": [
+      "NB",
+      "custom",
+      "Feed"
+     ],
+     "field": "CustomNotebookName",
+     "value": ""
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "NB",
+      "ConnectionName": "CON_NB",
+      "DataSourceName": "NB1",
+      "Namespace": "nb",
+      "DataSourceType": "NOTEBOOK",
+      "LoadGroup": ""
+     }
+    ],
+    "entities": [
+     {
+      "Source": "NB",
+      "SourceSchema": "custom",
+      "SourceName": "Feed",
+      "TargetSchema": "custom",
+      "TargetName": "Feed",
+      "FileName": "custom_Feed",
+      "FileType": "parquet",
+      "IsIncremental": 0,
+      "PrimaryKeys": "Id",
+      "IsActive": 1,
+      "IsHistorized": 0,
+      "SourceColumns": "Id"
+     }
+    ]
+   },
+   "problems": [
+    {
+     "table": "custom.Feed",
+     "field": "CustomNotebookName",
+     "level": "error",
+     "message": "required for type NOTEBOOK"
+    },
+    {
+     "table": "custom.Feed",
+     "field": "SourceColumns",
+     "level": "error",
+     "message": "only supported for ASQL_01, ASQL_02, SNOWFLAKE_01, ODATA_01, MYSQL_01, AZUREMYSQL_01"
+    },
+    {
+     "table": "custom.Feed",
+     "field": "SourceColumns",
+     "level": "warning",
+     "message": "taking columns away from a table that is already in Bronze makes the Bronze merge fail (DELTA_MERGE_UNRESOLVED_EXPRESSION, tested 2026-10-20): drop the Bronze and Silver table first. Adding columns is not tested"
+    }
+   ],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | NB | CON_NB | NB1 | nb | NOTEBOOK | \n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsActive | IsHistorized | SourceColumns\nNB | custom | Feed | custom | Feed | custom_Feed | parquet | Id | 0 | 1 | 0 | Id\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "changed"
+   }
+  },
+  {
+   "name": "primary key and watermark not in the picked columns",
+   "ops": [
+    {
+     "op": "set",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Customer"
+     ],
+     "field": "SourceColumns",
+     "value": "FirstName,Bogus"
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "AW",
+      "ConnectionName": "CON_AW_SQL",
+      "DataSourceName": "AdventureWorks",
+      "Namespace": "aw",
+      "DataSourceType": "ASQL_01",
+      "LoadGroup": ""
+     }
+    ],
+    "entities": [
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Customer",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Customer",
+      "FileName": "SalesLT_Customer",
+      "FileType": "parquet",
+      "IsIncremental": 1,
+      "IsIncrementalColumn": "ModifiedDate",
+      "PrimaryKeys": "CustomerID",
+      "IsActive": 1,
+      "IsHistorized": 0,
+      "SourceColumns": "FirstName,Bogus"
+     }
+    ]
+   },
+   "problems": [
+    {
+     "table": "SalesLT.Customer",
+     "field": "SourceColumns",
+     "level": "warning",
+     "message": "taking columns away from a table that is already in Bronze makes the Bronze merge fail (DELTA_MERGE_UNRESOLVED_EXPRESSION, tested 2026-10-20): drop the Bronze and Silver table first. Adding columns is not tested"
+    },
+    {
+     "table": "SalesLT.Customer",
+     "field": "PrimaryKeys",
+     "level": "error",
+     "message": "column CustomerID is not in SourceColumns"
+    },
+    {
+     "table": "SalesLT.Customer",
+     "field": "IsIncrementalColumn",
+     "level": "error",
+     "message": "column ModifiedDate is not in SourceColumns"
+    },
+    {
+     "table": "SalesLT.Customer",
+     "field": "SourceColumns",
+     "level": "error",
+     "message": "column Bogus not found by discovery"
+    }
+   ],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | AW | CON_AW_SQL | AdventureWorks | aw | ASQL_01 | \n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsIncrementalColumn | IsActive | IsHistorized | SourceColumns\nAW | SalesLT | Customer | SalesLT | Customer | SalesLT_Customer | parquet | CustomerID | 1 | ModifiedDate | 1 | 0 | FirstName,Bogus\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "changed",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered"
+   }
+  },
+  {
+   "name": "unknown primary key and watermark",
+   "ops": [
+    {
+     "op": "set",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Customer"
+     ],
+     "field": "PrimaryKeys",
+     "value": "customerid,Nope"
+    },
+    {
+     "op": "set",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Customer"
+     ],
+     "field": "IsIncrementalColumn",
+     "value": "Gone"
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "AW",
+      "ConnectionName": "CON_AW_SQL",
+      "DataSourceName": "AdventureWorks",
+      "Namespace": "aw",
+      "DataSourceType": "ASQL_01",
+      "LoadGroup": ""
+     }
+    ],
+    "entities": [
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Customer",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Customer",
+      "FileName": "SalesLT_Customer",
+      "FileType": "parquet",
+      "IsIncremental": 1,
+      "IsIncrementalColumn": "Gone",
+      "PrimaryKeys": "customerid,Nope",
+      "IsActive": 1,
+      "IsHistorized": 0
+     }
+    ]
+   },
+   "problems": [
+    {
+     "table": "SalesLT.Customer",
+     "field": "PrimaryKeys",
+     "level": "error",
+     "message": "column Nope not found by discovery"
+    },
+    {
+     "table": "SalesLT.Customer",
+     "field": "IsIncrementalColumn",
+     "level": "error",
+     "message": "column Gone not found by discovery"
+    }
+   ],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | AW | CON_AW_SQL | AdventureWorks | aw | ASQL_01 | \n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsIncrementalColumn | IsActive | IsHistorized\nAW | SalesLT | Customer | SalesLT | Customer | SalesLT_Customer | parquet | customerid,Nope | 1 | Gone | 1 | 0\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "changed",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered"
+   }
+  },
+  {
+   "name": "incremental without a column",
+   "ops": [
+    {
+     "op": "set",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Product"
+     ],
+     "field": "IsIncremental",
+     "value": 1
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "AW",
+      "ConnectionName": "CON_AW_SQL",
+      "DataSourceName": "AdventureWorks",
+      "Namespace": "aw",
+      "DataSourceType": "ASQL_01",
+      "LoadGroup": ""
+     }
+    ],
+    "entities": [
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Product",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Product",
+      "FileName": "SalesLT_Product",
+      "FileType": "parquet",
+      "IsIncremental": 1,
+      "PrimaryKeys": "ProductID",
+      "IsActive": 1,
+      "IsHistorized": 0
+     }
+    ]
+   },
+   "problems": [
+    {
+     "table": "SalesLT.Product",
+     "field": "IsIncrementalColumn",
+     "level": "error",
+     "message": "required when IsIncremental = 1"
+    }
+   ],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | AW | CON_AW_SQL | AdventureWorks | aw | ASQL_01 | \n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsActive | IsHistorized\nAW | SalesLT | Product | SalesLT | Product | SalesLT_Product | parquet | ProductID | 1 | 1 | 0\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "changed",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered"
+   }
+  },
+  {
+   "name": "snowflake watermark must be DATE or TIMESTAMP",
+   "ops": [
+    {
+     "op": "set",
+     "key": [
+      "SF",
+      "PUBLIC",
+      "ORDERS"
+     ],
+     "field": "IsIncremental",
+     "value": 1
+    },
+    {
+     "op": "set",
+     "key": [
+      "SF",
+      "PUBLIC",
+      "ORDERS"
+     ],
+     "field": "IsIncrementalColumn",
+     "value": "ORDER_ID"
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "SF",
+      "ConnectionName": "CON_SF",
+      "DataSourceName": "ANALYTICS",
+      "Namespace": "sf",
+      "DataSourceType": "SNOWFLAKE_01",
+      "LoadGroup": "dagelijks"
+     }
+    ],
+    "entities": [
+     {
+      "Source": "SF",
+      "SourceSchema": "PUBLIC",
+      "SourceName": "ORDERS",
+      "TargetSchema": "PUBLIC",
+      "TargetName": "ORDERS",
+      "FileName": "PUBLIC_ORDERS",
+      "FileType": "delta",
+      "IsIncremental": 1,
+      "IsIncrementalColumn": "ORDER_ID",
+      "PrimaryKeys": "ORDER_ID",
+      "IsActive": 1,
+      "IsHistorized": 1,
+      "LoadGroup": "uurlijks"
+     }
+    ]
+   },
+   "problems": [
+    {
+     "table": "PUBLIC.ORDERS",
+     "field": "IsIncrementalColumn",
+     "level": "error",
+     "message": "type NUMBER; Snowflake needs DATE or TIMESTAMP"
+    }
+   ],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | SF | CON_SF | ANALYTICS | sf | SNOWFLAKE_01 | dagelijks\n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsIncrementalColumn | IsActive | IsHistorized | LoadGroup\nSF | PUBLIC | ORDERS | PUBLIC | ORDERS | PUBLIC_ORDERS | delta | ORDER_ID | 1 | ORDER_ID | 1 | 1 | uurlijks\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "changed",
+    "NB|custom|Feed": "registered"
+   }
+  },
+  {
+   "name": "two tables on one target",
+   "ops": [
+    {
+     "op": "new",
+     "alias": "AW",
+     "schema": "SalesLT",
+     "name": "Address"
+    },
+    {
+     "op": "select",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Address"
+     ]
+    },
+    {
+     "op": "set",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Address"
+     ],
+     "field": "TargetName",
+     "value": "Customer"
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "AW",
+      "ConnectionName": "CON_AW_SQL",
+      "DataSourceName": "AdventureWorks",
+      "Namespace": "aw",
+      "DataSourceType": "ASQL_01",
+      "LoadGroup": ""
+     }
+    ],
+    "entities": [
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Address",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Customer",
+      "FileName": "SalesLT_Address",
+      "FileType": "parquet",
+      "IsIncremental": 0,
+      "PrimaryKeys": "AddressID",
+      "IsActive": 1,
+      "IsHistorized": 0
+     }
+    ]
+   },
+   "problems": [
+    {
+     "table": "SalesLT.Address",
+     "field": "TargetName",
+     "level": "error",
+     "message": "the target SalesLT.Customer is already the target of SalesLT.Customer: registering this table would take over its Bronze and Silver table and leave SalesLT.Customer without. Give it its own TargetSchema or TargetName"
+    }
+   ],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | AW | CON_AW_SQL | AdventureWorks | aw | ASQL_01 | \n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsActive | IsHistorized\nAW | SalesLT | Address | SalesLT | Customer | SalesLT_Address | parquet | AddressID | 0 | 1 | 0\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "registered",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered",
+    "AW|SalesLT|Address": "selected"
+   }
+  },
+  {
+   "name": "cleansing rules: replace, clear, invalid",
+   "ops": [
+    {
+     "op": "mode",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Customer"
+     ],
+     "layer": "Bronze",
+     "mode": "replace",
+     "rules": [
+      {
+       "function": "normalize_text",
+       "columns": "FirstName;Missing",
+       "parameters": {
+        "case": "shout"
+       }
+      },
+      {
+       "function": "exclude_rows",
+       "columns": "LastName",
+       "parameters": {}
+      },
+      {
+       "function": "my_custom",
+       "columns": "",
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "op": "mode",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Product"
+     ],
+     "layer": "Silver",
+     "mode": "clear",
+     "rules": []
+    },
+    {
+     "op": "mode",
+     "key": [
+      "SF",
+      "PUBLIC",
+      "ORDERS"
+     ],
+     "layer": "Silver",
+     "mode": "replace",
+     "rules": []
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "AW",
+      "ConnectionName": "CON_AW_SQL",
+      "DataSourceName": "AdventureWorks",
+      "Namespace": "aw",
+      "DataSourceType": "ASQL_01",
+      "LoadGroup": ""
+     }
+    ],
+    "entities": [
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Customer",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Customer",
+      "FileName": "SalesLT_Customer",
+      "FileType": "parquet",
+      "IsIncremental": 1,
+      "IsIncrementalColumn": "ModifiedDate",
+      "PrimaryKeys": "CustomerID",
+      "IsActive": 1,
+      "IsHistorized": 0,
+      "BronzeCleansingRules": [
+       {
+        "function": "normalize_text",
+        "columns": "FirstName;Missing",
+        "parameters": {
+         "case": "shout"
+        }
+       },
+       {
+        "function": "exclude_rows",
+        "columns": "LastName",
+        "parameters": {}
+       },
+       {
+        "function": "my_custom",
+        "columns": "",
+        "parameters": {}
+       }
+      ]
+     },
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Product",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Product",
+      "FileName": "SalesLT_Product",
+      "FileType": "parquet",
+      "IsIncremental": 0,
+      "PrimaryKeys": "ProductID",
+      "IsActive": 1,
+      "IsHistorized": 0,
+      "SilverCleansingRules": []
+     }
+    ]
+   },
+   "problems": [
+    {
+     "table": "SalesLT.Customer",
+     "field": "BronzeCleansingRules[1]",
+     "level": "warning",
+     "message": "normalize_text: column Missing not found by discovery"
+    },
+    {
+     "table": "SalesLT.Customer",
+     "field": "BronzeCleansingRules[1]",
+     "level": "error",
+     "message": "normalize_text.case must be one of ['lower', 'upper', 'title']"
+    },
+    {
+     "table": "SalesLT.Customer",
+     "field": "BronzeCleansingRules[2]",
+     "level": "error",
+     "message": "exclude_rows.values is required"
+    },
+    {
+     "table": "SalesLT.Customer",
+     "field": "BronzeCleansingRules[3]",
+     "level": "error",
+     "message": "my_custom: no columns"
+    },
+    {
+     "table": "SalesLT.Customer",
+     "field": "BronzeCleansingRules[3]",
+     "level": "warning",
+     "message": "my_custom is not built in; fine if NB_FMD_CUSTOM_DQ_CLEANSING registers it"
+    },
+    {
+     "table": "SalesLT.Product",
+     "field": "SilverCleansingRules",
+     "level": "warning",
+     "message": "removes all 1 existing rule(s)"
+    }
+   ],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | AW | CON_AW_SQL | AdventureWorks | aw | ASQL_01 | \n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsIncrementalColumn | IsActive | IsHistorized | BronzeCleansingRules | SilverCleansingRules\nAW | SalesLT | Customer | SalesLT | Customer | SalesLT_Customer | parquet | CustomerID | 1 | ModifiedDate | 1 | 0 | [{\"function\": \"normalize_text\", \"columns\": \"FirstName;Missing\", \"parameters\": {\"case\": \"shout\"}}, {\"function\": \"exclude_rows\", \"columns\": \"LastName\", \"parameters\": {}}, {\"function\": \"my_custom\", \"columns\": \"\", \"parameters\": {}}] | \nAW | SalesLT | Product | SalesLT | Product | SalesLT_Product | parquet | ProductID | 0 |  | 1 | 0 |  | []\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "changed",
+    "AW|SalesLT|Product": "changed",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered"
+   }
+  },
+  {
+   "name": "cleansing rule with valid parameters",
+   "ops": [
+    {
+     "op": "mode",
+     "key": [
+      "AW",
+      "SalesLT",
+      "Customer"
+     ],
+     "layer": "Silver",
+     "mode": "replace",
+     "rules": [
+      {
+       "function": "parse_datetime",
+       "columns": "ModifiedDate",
+       "parameters": {
+        "target_type": "date",
+        "formats": [
+         "dd/MM/yyyy"
+        ],
+        "into": "D"
+       }
+      },
+      {
+       "function": "clamp_min_date",
+       "columns": "ModifiedDate",
+       "parameters": {
+        "min": "1900-01-01",
+        "inclusive": true
+       }
+      }
+     ]
+    }
+   ],
+   "payload": {
+    "sources": [
+     {
+      "Environment": "*",
+      "Source": "AW",
+      "ConnectionName": "CON_AW_SQL",
+      "DataSourceName": "AdventureWorks",
+      "Namespace": "aw",
+      "DataSourceType": "ASQL_01",
+      "LoadGroup": ""
+     }
+    ],
+    "entities": [
+     {
+      "Source": "AW",
+      "SourceSchema": "SalesLT",
+      "SourceName": "Customer",
+      "TargetSchema": "SalesLT",
+      "TargetName": "Customer",
+      "FileName": "SalesLT_Customer",
+      "FileType": "parquet",
+      "IsIncremental": 1,
+      "IsIncrementalColumn": "ModifiedDate",
+      "PrimaryKeys": "CustomerID",
+      "IsActive": 1,
+      "IsHistorized": 0,
+      "SilverCleansingRules": [
+       {
+        "function": "parse_datetime",
+        "columns": "ModifiedDate",
+        "parameters": {
+         "target_type": "date",
+         "formats": [
+          "dd/MM/yyyy"
+         ],
+         "into": "D"
+        }
+       },
+       {
+        "function": "clamp_min_date",
+        "columns": "ModifiedDate",
+        "parameters": {
+         "min": "1900-01-01",
+         "inclusive": true
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "problems": [],
+   "exported": "sources = table(\"\"\"\nEnvironment | Source | ConnectionName | DataSourceName | Namespace | DataSourceType | LoadGroup\n* | AW | CON_AW_SQL | AdventureWorks | aw | ASQL_01 | \n\"\"\")\n\nentities = table(\"\"\"\nSource | SourceSchema | SourceName | TargetSchema | TargetName | FileName | FileType | PrimaryKeys | IsIncremental | IsIncrementalColumn | IsActive | IsHistorized | SilverCleansingRules\nAW | SalesLT | Customer | SalesLT | Customer | SalesLT_Customer | parquet | CustomerID | 1 | ModifiedDate | 1 | 0 | [{\"function\": \"parse_datetime\", \"columns\": \"ModifiedDate\", \"parameters\": {\"target_type\": \"date\", \"formats\": [\"dd/MM/yyyy\"], \"into\": \"D\"}}, {\"function\": \"clamp_min_date\", \"columns\": \"ModifiedDate\", \"parameters\": {\"min\": \"1900-01-01\", \"inclusive\": true}}]\n\"\"\")",
+   "statuses": {
+    "AW|SalesLT|Customer": "changed",
+    "AW|SalesLT|Product": "registered",
+    "SF|PUBLIC|ORDERS": "registered",
+    "NB|custom|Feed": "registered"
+   }
+  }
+ ]
+}

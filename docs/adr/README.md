@@ -32,6 +32,7 @@ zelf beoordelen of een afwijking verdedigbaar is.
 | [020](020-loadgroup-kolommen-filter-per-tabel.md) | LoadGroup, kolommen en bronfilter per tabel | Proposed |
 | [021](021-odata-als-brontype.md) | OData als brontype, met een eigen pipelinepaar | Proposed |
 | [022](022-dubbele-sleutels-ontdubbelen-in-bronze.md) | Dubbele sleutels ontdubbelen in Bronze | Proposed |
+| [023](023-registratie-editor-als-fabric-app.md) | De registratie-editor als Fabric App | Proposed |
 
 ## Openstaande triggers
 
