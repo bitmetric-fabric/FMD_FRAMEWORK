@@ -1,57 +1,62 @@
-# FMD registratie-app (Fabric App)
+# FMD-beheerapp (Fabric App)
 
-De registratie-editor van `NB_REGISTRATIE` als Fabric App (Rayfin). Beslissing en afwegingen: [ADR-023](../docs/adr/023-registratie-editor-als-fabric-app.md).
+Eén app om een FMD-installatie te beheren en te monitoren, gebouwd met Fabric Apps (Rayfin). Ontwerp:
+[`docs/superpowers/specs/2026-11-24-fmd-beheer-app-design.md`](../docs/superpowers/specs/2026-11-24-fmd-beheer-app-design.md).
+Beslissing en afwegingen: [ADR-023](../docs/adr/023-registratie-editor-als-fabric-app.md).
 
-**Stand (2026-11-20):** fase 1 = bronnen, tabellen, controleren en registreren (tab 1 tot en met 3). Omgevingen (tab 4) en Beheer (tab 5) staan in de zijbalk als "volgt"; gebruik daarvoor zolang de notebook. De app is **nog niet in een Fabric-omgeving gedraaid**: de logica, de build en de schermen met een nagebootste client zijn gecontroleerd, de Functions zijn alleen gecompileerd.
+**Stand (2026-11-24): fase 1, alleen lezen.** Overzicht, Tabellen, Laden & runs en Logboek werken. Connecties, Bronnen,
+Wachtrij & watermarks en Omgevingen staan in het menu met "volgt"; gebruik daarvoor zolang `NB_REGISTRATIE`. Wijzigen
+komt in fase 2 (met bestaande procedures) en fase 3 (nieuwe backend). De app is **nog niet in Fabric gedraaid**: de
+queries zijn getest tegen een lokale SQL Server, de schermen met een nagebootste client.
 
 ## Indeling
 
 ```
 app/
-  rayfin/rayfin.yml            services: auth (Fabric SSO), functions (application), staticHosting (protected)
-  rayfin/functions/src/        Functions: configdb lezen, sp_RegisterEntities, ontdekking starten
-    api-types.ts               het contract tussen frontend en Functions
-    secrets.generated.ts       namen van de secrets (de CLI schrijft dit bestand)
-  frontend/src/logic/          TypeScript-port van de notebooklogica (state, payload, validatie) en changes.ts (oud -> nieuw)
-  frontend/src/views/          tabellen per bron, zijpaneel per tabel en per bron, nakijken en publiceren
-  frontend/src/ui.tsx          kleine bouwstenen (schakelaar, keuzeknoppen, kolomchips, zijpaneel)
+  rayfin/rayfin.yml                services: auth (Fabric SSO), functions (application), staticHosting (protected)
+  rayfin/functions/src/
+    function_app.ts                de Functions; lezen met vaste queries, schrijven alleen via procedures
+    queries.ts                     alle leesqueries (laadstatus, runs, tabelhistorie, logboek)
+    workspaces.ts                  DATA- en CODE-workspace van een omgeving vinden
+    rows.ts                        mssql-rijen omzetten (BIGINT naar getal, datum naar ISO-tekst)
+    api-types.ts                   het contract tussen frontend en Functions
+  rayfin/functions/test/           querytests tegen een lokale kopie van de configdb
+  frontend/src/
+    shell/                         menu, omgevingskiezer (Productie in rood), thema
+    screens/                       Overzicht, Tabellen (met zijpaneel), Laden & runs, Logboek
+    monitoring/                    pure hulpfuncties met tests (samenvatting, status per laag, filter)
+    logic/                         registratielogica uit P-030, voor fase 2
 ```
 
-## Opbouw van het scherm
-
-- Links de bronnen; in het midden de tabellen van de gekozen bron. Actief en Historie zet je direct in de rij om; met
-  vinkjes selecteer je tabellen voor een actie op allemaal tegelijk.
-- Een tabel aanklikken opent rechts een paneel met alle instellingen. Problemen staan bij het veld of de regel.
-- Niets wordt geschreven tot je publiceert. De knop "N wijzigingen" bovenaan opent het overzicht: per tabel wat er
-  verandert (oud → nieuw), dan proefdraaien, bevestigen en publiceren. Een wijziging na de proefdraai zet publiceren
-  weer uit.
+Opzet van het scherm: Fluent UI 2 in de stijl van Fabric. Labels in gewoon Nederlands; de vakterm staat in een
+tooltip. Niets start vanzelf behalve het lezen van het gekozen scherm.
 
 ## Vereisten
 
 - Fabric Apps (preview) moet in de tenant aan, en de workspace heeft een capaciteit nodig
   (learn.microsoft.com/fabric/apps/overview). Bij een klant: eerst vragen.
 - Node 22 of nieuwer. `npm install` in `app/`, `app/frontend/` en `app/rayfin/functions/`.
-- De Functions draaien als de **eigenaar van het app-item**. Die heeft nodig (*aanname*, zoals de gebruiker van de
-  notebook nu): lezen en uitvoeren in de configdb, Contributor op de CODE-workspace, lezen op CONFIG.
+- De Functions draaien als de **eigenaar van het app-item**: per klant een service principal (ontwerp 2026-11-24).
+  Iedereen met toegang tot de app werkt met de rechten van die eigenaar. Rechten (*aanname*, nog niet getest): lezen en
+  uitvoeren in de configdb, Contributor op de CODE- en DATA-workspaces, lezen op CONFIG.
 
 ## Uitrollen (na akkoord; het maakt een item in de workspace)
 
 ```
 cd app
-npx rayfin login
+npx rayfin login                               # als de service principal; of dat kan, test fase 0
 npx rayfin up                                  # kies de CONFIG-workspace
 npx rayfin secret set CONFIG_WORKSPACE_ID      # de GUID van die workspace (niet in de code, ADR-009)
 ```
 
-Open de app en controleer linksonder of het juiste configdb wordt getoond. Deel de app daarna met wie mag registreren:
-**iedereen met toegang mag registreren**, want de Functions draaien als de eigenaar. De CLI schrijft lokale bestanden
-(`rayfin/.env*`, `rayfin/.deployments.json`); die staan in `.gitignore` en horen niet bij iemand anders.
+Open de app en controleer linksonder wie er is aangemeld. Deel de app daarna met wie mag beheren. De CLI schrijft
+lokale bestanden (`rayfin/.env*`, `rayfin/.deployments.json`); die staan in `.gitignore`.
 
 ## Testen
 
 ```
 cd frontend
-npm test            # de port tegen de notebooklogica (golden.json) plus enkele eigen controles
+npm test            # hulpfuncties van de schermen en changes.ts
 npm run build       # tsc en vite
 cd ../rayfin/functions && npx tsc --build
 ```
@@ -67,5 +72,5 @@ cd rayfin/functions
 FMD_TEST_SQL_PASSWORD=<wachtwoord> FMD_TEST_SQL_PORT=14333 npm test
 ```
 
-`frontend/src/logic/golden.json` komt uit de notebook: `python scripts/registration_golden.py` (vanuit de repo-root).
-Draai dat opnieuw als je `NB_FMD_REGISTRATION_FUNCTIONS` wijzigt; een rode test betekent dat de port bijgewerkt moet worden.
+`frontend/src/logic/golden.json` is bevroren testdata voor `changes.test.ts`. Het generatiescript en de pariteitstest met
+de notebook zijn vervallen (ontwerp 2026-11-24): de notebook is bevroren en de app volgt hem niet meer.

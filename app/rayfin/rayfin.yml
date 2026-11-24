@@ -1,5 +1,5 @@
-id: fmd-registratie-app
-name: fmd-registratie-app
+id: fmd-beheer-app
+name: fmd-beheer-app
 version: 1.0.0
 services:
   auth:

@@ -58,8 +58,27 @@ Datum: 2026-11-20
   nagebootste client gecontroleerd.
 - Er is in fase 1 geen audit per gebruiker in de database. Wie dat nodig heeft, krijgt het via een eigen aanroep van
   `logging.ConfigChange` (staat op een aparte branch) of via een extra parameter op de procedure.
+  *Correctie 2026-11-24:* `logging.ConfigChange` staat al op `main` (PR #93); de beheerprocedures schrijven erin met
+  `@ChangedBy`. Alleen `sp_RegisterEntities` doet dat nog niet (fase 2 van de beheerapp).
 - De validatiemeldingen blijven Engels, zoals in de notebook, zodat `11_troubleshooting.md` voor beide geldt.
 - De eigenaar van de app heeft dezelfde rechten nodig als nu de gebruiker van de notebook: lezen en uitvoeren in de
   configdb, Contributor op de CODE-workspace (pipeline starten), lezen op CONFIG. *Aanname*, nog niet getest.
 - Uitrol naar klantomgevingen met `rayfin up` per CONFIG-workspace. Of de app mee kan met Git-integratie en
   deployment pipelines (de Fabric-docs zeggen van wel) is nog niet getest; dat hoort bij fase 2.
+
+## Bijgewerkt 2026-11-24: van registratie-editor naar beheerapp
+
+*Reden:* de registratie-app voelde te beperkt; Mitchell wil één app voor alle beheertaken en alle monitoring.
+Ontwerp, goedgekeurd door Mitchell op 2026-11-24: `docs/superpowers/specs/2026-11-24-fmd-beheer-app-design.md`.
+
+- **Scope:** de app heet nu FMD-beheerapp (`rayfin.yml`: `fmd-beheer-app`) en dekt connecties, bronnen, tabellen,
+  laden, wachtrij en watermarks, omgevingen en het logboek, plus de monitoring die tab 5 en het FMD_Logging-rapport nu
+  doen. Fase 1 (alleen lezen) is gebouwd; fase 2 en 3 volgen.
+- **Scherm:** een menu per onderwerp in Fluent UI 2 (stijl van Fabric) vervangt de indeling van 2026-11-20.
+- **Notebook bevroren:** `NB_REGISTRATIE` en `NB_FMD_REGISTRATION_FUNCTIONS` blijven als terugval en krijgen alleen
+  bugfixes. De pariteitstest met de notebook (`logic.test.ts`) en `scripts/registration_golden.py` zijn vervallen;
+  `golden.json` blijft als bevroren testdata voor `changes.test.ts`. Controles die alleen in Python staan, verhuizen in
+  fase 2 naar de procedures.
+- **Rechten:** iedereen met toegang tot de app mag alles; bescherming via proefdraai, het typen van de omgeving in P en
+  `logging.ConfigChange`. Eigenaar van de app is per klant een service principal (of dat kan: fase 0).
+- **Alleen nieuwe installaties** (ADR-002): geen migratiescripts voor bestaande.
