@@ -46,8 +46,9 @@ notebook eruitziet.
 |---|---|---|
 | Platform | Fabric Apps (Rayfin SDK) | Mitchell |
 | Indeling | Werkplek met een vast menu links per onderwerp; startscherm Overzicht (richting A) | Mitchell |
-| Tabellenscherm | Doorzoekbare lijst van alle tabellen met per laag een status, zijpaneel per tabel | voorstel Claude, binnen richting A |
-| Stijl | Zoals Fabric zelf: Fluent UI 2, wit en rustig, Fabric-groen accent, licht en donker | Mitchell |
+| Tabellenscherm | Doorzoekbare lijst van alle tabellen met per laag een status, zijpaneel per tabel. *Vervangen 2026-11-24, zie "Stijl, tweede ronde":* een detailpagina per tabel | voorstel Claude, binnen richting A |
+| Stijl | Zoals Fabric zelf: Fluent UI 2, wit en rustig, Fabric-groen accent, licht en donker. *Vervangen 2026-11-24, zie "Stijl, tweede ronde"* | Mitchell |
+| Stijl, tweede ronde | Eigen stijl met design tokens in plaats van Fluent, geïnspireerd op de opzet van FabriBuddy (zie onder) | Mitchell, na een proef |
 | Rechten | Iedereen met toegang tot de app mag alles | Mitchell |
 | Bouwwijze | Verder op P-030 met een nieuwe frontend; de pariteit met de notebook vervalt | Mitchell |
 | Productie | Elke schrijfactie in P: eerst proefdraaien, dan de omgeving typen ter bevestiging | Claude |
@@ -141,11 +142,41 @@ Logboek). Bovenaan de omgevingskiezer; Productie in een opvallende kleur. Klein 
 van tabellen kan daar niet (ADR-017 laat `Entities` bewust weg); daarvoor gaat de app direct naar de pipeline in CODE
 die `Entities` accepteert (`10_operations.md`, "Een subset van tabellen laden").
 
+## Stijl, tweede ronde (2026-11-24)
+
+*Reden:* na fase 1 vond Mitchell de Fluent-versie minder sterk dan de opzet van FabriBuddy
+(github.com/zan-tavcar/msfabric-fabribuddy, MIT, ook een Fabric App). Een proef op branch `spike/beheerapp-stijl`
+(commit `5ff7243`, met nagebootste data) is goedgekeurd: "dit ziet er goed uit". We nemen de patronen en de
+uitstraling over, niet hun naam, logo, kleuren of code.
+
+- **Uitstraling:** eigen design tokens in één CSS-bestand (kleuren, randen, radius), een zacht grijsgroene pagina,
+  witte kaarten met ronde hoeken, Fabric-groen `#117865` als accent, statuspillen met icoon, iconen van `lucide-react`.
+  Fluent UI vervalt. **Alleen licht thema** (*keuze van Claude*, zoals in de proef; donker kan later als tokens).
+- **Zijbalk:** merk, menu, en daaronder een doorzoekbare boom **Bronnen en tabellen** met tellers, een rood getal bij
+  fouten en een statusstip per tabel. **Linksonder komt het Bitmetric-logo** (Mitchell); Mitchell levert
+  daarvoor later een SVG aan. Tot dan geen logo. *Correctie 2026-11-24:* een eerste versie met `logo-bitmetric.png` (cyaan op
+  een donkere strook) is teruggedraaid op verzoek van Mitchell, in afwachting van de SVG.
+- **Kop:** de omgeving als **tabbladen** (segmentknop) in plaats van een keuzelijst (Mitchell, na een proef): één tabblad
+  per omgeving die in deze installatie een DATA-workspace heeft (D, T, A, P; een ontbrekende A krijgt geen tabblad), en
+  één knop "Eigen werkruimte" met een lijstje van de `DEV_<NAAM>`-werkruimtes. Productie: het tabblad wordt rood, de
+  kopbalk krijgt een rode onderrand en de tekst "Wijzigen vraagt bevestiging". De omgeving staat in de URL (`#env=P`),
+  zodat D en P naast elkaar in twee browsertabbladen kunnen. Rechts "Bijgewerkt hh:mm" en Vernieuwen.
+  Nieuw in de backend: `listEnvironments` (leest de DATA-workspaces uit `integration.Workspace`).
+- **Elke pagina** begint met een titel en één zin over wat je ziet en kunt aanklikken.
+- **Tabellen:** filterblok (bron, status, laadwijze), zoeken, rijen met naam plus subregel (bron · laadwijze ·
+  historie), statuspil, labels L/B/S per laag, watermark en **de laatste tien runs als staafjes** (hoogte is duur,
+  kleur is uitkomst).
+- **Detailpagina per tabel** in plaats van een zijpaneel: kruimelpad, titel, acties, een kerncijferrij met de laatste
+  runs, tabbladen Overzicht (stroom landing zone → Bronze → Silver met de foutlaag rood, details, laatste foutmelding),
+  Runs en Instellingen. Fase 2 zet het wijzigen in het tabblad Instellingen.
+- **Nieuw in de backend:** één query die voor alle tabellen van een omgeving de laatste tien runs teruggeeft; de proef
+  deed dat met een aanroep per tabel.
+- Laden & runs en Logboek krijgen dezelfde stijl; een run openen wordt ook een detailpagina.
+
 ## Architectuur
 
-- **Frontend:** React + Vite in `app/frontend`, opnieuw opgezet met Fluent UI 2 (`@fluentui/react-components`) en de
-  Fluent-iconen. De huidige views, `ui.tsx` en de afhankelijkheden `lucide-react` en `@fontsource/ibm-plex-*` vervallen
-  (*keuze van Claude*: Fluent levert iconen en Segoe UI, en past bij stijl A).
+- **Frontend:** React + Vite in `app/frontend`, in een eigen stijl met design tokens en `lucide-react` (zie "Stijl,
+  tweede ronde"). *Bijgewerkt 2026-11-24:* eerst Fluent UI 2, na de proef vervangen.
 - **Functions:** TypeScript in `app/rayfin/functions`, één Function per actie, `application`-identiteit. De frontend stuurt
   nooit SQL. Lezen gebeurt met vaste queries en views; schrijven alleen via procedures. Fabric-API's (jobs, schedules,
   connecties, OneLake) roept de Function aan met het app-token.
