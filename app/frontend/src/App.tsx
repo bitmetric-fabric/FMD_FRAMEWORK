@@ -11,8 +11,10 @@ import { DismissRegular } from '@fluentui/react-icons';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { WhoAmI } from '../../rayfin/functions/src/api-types.ts';
 import { client, errorText, signIn, startEmbedded } from './rayfin.ts';
+import { Logbook } from './screens/Logbook.tsx';
 import { Overview } from './screens/Overview.tsx';
 import { Placeholder } from './screens/Placeholder.tsx';
+import { Runs } from './screens/Runs.tsx';
 import { Tables } from './screens/Tables.tsx';
 import { AppShell } from './shell/AppShell.tsx';
 import { parseEnvironment } from './shell/environment.ts';
@@ -78,6 +80,8 @@ export function App() {
   const screens: Partial<Record<ScreenKey, ReactNode>> = {
     overview: <Overview {...props} />,
     tables: <Tables {...props} />,
+    runs: <Runs {...props} />,
+    logbook: <Logbook {...props} />,
   };
 
   let body: ReactNode;
