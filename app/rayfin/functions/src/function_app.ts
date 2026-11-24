@@ -17,7 +17,14 @@ import type {
   RequeuedRow,
   SourceRow,
   WhoAmI,
+  LoadStatusRow,
+  RunRow,
+  RunEntityRow,
+  ChangeRow,
 } from './api-types.js';
+import { CHANGES, ENTITY_HISTORY, LOAD_STATUS, RUN_ENTITIES, RUNS_FOR_WORKSPACE } from './queries.js';
+import { plain, requireInt } from './rows.js';
+import { codeWorkspaceOf, registerCall, resolveDataWorkspace } from './workspaces.js';
 
 const udf = new UserDataFunctions();
 
@@ -27,6 +34,8 @@ type Ctx = RayfinContext<AppSchema, AudienceType.Sql | AudienceType.Fabric>;
 const FABRIC = 'https://api.fabric.microsoft.com/v1';
 const DISCOVERY_PIPELINE = 'PL_FMD_DISCOVER_SOURCE';
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// The beheer app manages the integration domain; business domains are out of scope (design 2026-11-24).
+const DOMAIN = 'INTEGRATION';
 // D, T, A, P or DEV_<NAME>; sp_RegisterEntities checks it again, this only stops rubbish early.
 const ENVIRONMENT = /^(?:[DTAP]|DEV_[A-Za-z0-9_-]+)$/;
 
@@ -114,26 +123,6 @@ async function withDb<T>(ctx: Ctx, work: (pool: sql.ConnectionPool) => Promise<T
   } finally {
     await pool.close();
   }
-}
-
-async function registerCall(pool: sql.ConnectionPool, domain: string, environment: string, sources: string, entities: string, dry: boolean): Promise<Row[][]> {
-  const result = await pool
-    .request()
-    .input('Domain', sql.NVarChar(100), domain)
-    .input('Environment', sql.VarChar(100), environment)
-    .input('Sources', sql.NVarChar(sql.MAX), sources)
-    .input('Entities', sql.NVarChar(sql.MAX), entities)
-    .input('DryRun', sql.Bit, dry)
-    .execute('integration.sp_RegisterEntities');
-  return result.recordsets as unknown as Row[][];
-}
-
-// The supported way to find the DATA workspace: the procedure's own dry run with nothing to register.
-async function resolveDataWorkspace(pool: sql.ConnectionPool, domain: string, environment: string): Promise<{ name: string; guid: string }> {
-  const sets = await registerCall(pool, domain, environment, '[]', '[]', true);
-  const row = sets[0]?.[0];
-  if (!row) throw new Error('sp_RegisterEntities gaf geen werkruimte terug.');
-  return { name: String(row.ResolvedWorkspace), guid: String(row.WorkspaceGuid) };
 }
 
 const SQL_SOURCES = `
@@ -239,14 +228,14 @@ udf.func(
     const d = requireDomain(domain);
     const e = requireEnvironment(environment);
     // A DEV_<NAME> workspace shares its source binding with D and has no discovery pipeline (FMD_TRIAL, 2026-10-16).
-    const dataWorkspace = await withDb(ctx, (pool) => resolveDataWorkspace(pool, d, e.startsWith('DEV_') ? 'D' : e));
-    const codeName = dataWorkspace.name.replace(/DATA(?!.*DATA)/, 'CODE');
-    const code = codeName === dataWorkspace.name ? [] : await withDb(ctx, async (pool) =>
-      (await pool.request().input('name', sql.NVarChar(200), codeName).query('SELECT [WorkspaceGuid] FROM [integration].[Workspace] WHERE [Name] = @name')).recordset as Row[]);
-    if (code.length !== 1) {
-      throw new Error(`Geen CODE-workspace gevonden bij '${dataWorkspace.name}' (gezocht: '${codeName}' in integration.Workspace). Start ${DISCOVERY_PIPELINE} handmatig in de CODE-workspace.`);
-    }
-    const codeGuid = String(code[0].WorkspaceGuid);
+    const { name: codeName, guid: codeGuid } = await withDb(ctx, async (pool) => {
+      const dataWorkspace = await resolveDataWorkspace(pool, d, e.startsWith('DEV_') ? 'D' : e);
+      try {
+        return await codeWorkspaceOf(pool, dataWorkspace.name);
+      } catch (err) {
+        throw new Error(`${err instanceof Error ? err.message : String(err)} Start ${DISCOVERY_PIPELINE} handmatig in de CODE-workspace.`);
+      }
+    });
     if (!GUID.test(codeGuid)) throw new Error('Ongeldige WorkspaceGuid in integration.Workspace.');
     const base = `${FABRIC}/workspaces/${codeGuid}`;
 
@@ -338,6 +327,66 @@ udf.func(
       }
       return result;
     });
+  },
+  [],
+);
+
+// ---- monitoring (read only) -------------------------------------------------------------------------
+
+udf.func(
+  'loadStatus',
+  async (environment: string, ctx: Ctx): Promise<LoadStatusRow[]> => {
+    const e = requireEnvironment(environment);
+    return withDb(ctx, async (pool) => {
+      const ws = await resolveDataWorkspace(pool, DOMAIN, e);
+      return plain<LoadStatusRow>((await pool.request().input('ws', sql.NVarChar(100), ws.name).query(LOAD_STATUS)).recordset);
+    });
+  },
+  [],
+);
+
+udf.func(
+  'listRuns',
+  async (environment: string, days: number, ctx: Ctx): Promise<RunRow[]> => {
+    const e = requireEnvironment(environment);
+    const n = requireInt(days, 1, 90, 'Aantal dagen');
+    return withDb(ctx, async (pool) => {
+      const code = await codeWorkspaceOf(pool, (await resolveDataWorkspace(pool, DOMAIN, e)).name);
+      const result = await pool.request().input('code', sql.UniqueIdentifier, code.guid).input('days', sql.Int, n).query(RUNS_FOR_WORKSPACE);
+      return plain<RunRow>(result.recordset);
+    });
+  },
+  [],
+);
+
+udf.func(
+  'runEntities',
+  async (environment: string, runGuid: string, ctx: Ctx): Promise<RunEntityRow[]> => {
+    requireEnvironment(environment);
+    if (!GUID.test(runGuid)) throw new Error('Ongeldige run-GUID.');
+    return withDb(ctx, async (pool) => plain<RunEntityRow>((await pool.request().input('run', sql.UniqueIdentifier, runGuid).query(RUN_ENTITIES)).recordset));
+  },
+  [],
+);
+
+udf.func(
+  'entityHistory',
+  async (environment: string, landingzoneEntityId: number, limit: number, ctx: Ctx): Promise<RunEntityRow[]> => {
+    requireEnvironment(environment);
+    const id = requireInt(landingzoneEntityId, 1, Number.MAX_SAFE_INTEGER, 'Tabel-id');
+    const n = requireInt(limit, 1, 500, 'Aantal regels');
+    return withDb(ctx, async (pool) =>
+      plain<RunEntityRow>((await pool.request().input('lz', sql.Int, id).input('limit', sql.Int, n).query(ENTITY_HISTORY)).recordset),
+    );
+  },
+  [],
+);
+
+udf.func(
+  'listChanges',
+  async (limit: number, ctx: Ctx): Promise<ChangeRow[]> => {
+    const n = requireInt(limit, 1, 500, 'Aantal regels');
+    return withDb(ctx, async (pool) => plain<ChangeRow>((await pool.request().input('limit', sql.Int, n).query(CHANGES)).recordset));
   },
   [],
 );

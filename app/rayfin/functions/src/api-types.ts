@@ -84,6 +84,68 @@ export type WhoAmI = { caller: string | null; dbUser: string; database: string }
 export type DiscoveryStart = { jobUrl: string; codeWorkspace: string };
 export type DiscoveryStatus = { status: string; failureReason: string | null };
 
+// ---- monitoring (read only) ----
+
+export type LoadStatus = 'Uitgeschakeld' | 'Fout' | 'Wachtrij' | 'Nooit geladen' | 'OK';
+
+export type LoadStatusRow = {
+  LandingzoneEntityId: number;
+  WorkspaceName: string;
+  DataSourceName: string;
+  SourceSchema: string | null;
+  SourceName: string;
+  IsActive: boolean;
+  LoadValue: string | null;
+  LastLoadDatetime: string | null;
+  LandingzoneLastEnd: string | null;
+  BronzeLastEnd: string | null;
+  SilverLastEnd: string | null;
+  LastErrorAt: string | null;
+  PendingLandingzoneFiles: number;
+  PendingBronzeFiles: number;
+  Status: LoadStatus;
+};
+
+export type RunStatus = 'Succeeded' | 'Failed' | 'Running';
+
+export type RunRow = {
+  RunGuid: string;
+  PipelineName: string;
+  StartTime: string;
+  EndTime: string | null;
+  Status: RunStatus;
+  DurationSeconds: number | null;
+  Entities: number;
+  FailedEntities: number;
+};
+
+export type RunEntityRow = {
+  PipelineRunGuid: string;
+  EntityLayer: 'Landingzone' | 'Bronze' | 'Silver';
+  EntityId: number;
+  EntitySchema: string | null;
+  EntityName: string | null;
+  StartTime: string | null;
+  EndTime: string | null;
+  DurationSeconds: number | null;
+  Status: RunStatus;
+  RowsRead: number | null;
+  RowsWritten: number | null;
+  ErrorText: string | null;
+};
+
+export type ChangeRow = {
+  ChangeId: number;
+  ChangeDateTime: string;
+  ChangedBy: string;
+  Action: string;
+  ObjectType: string;
+  ObjectId: number;
+  OldValue: string | null;
+  NewValue: string | null;
+  Reason: string;
+};
+
 type NoInput = Record<string, never>;
 
 export type FunctionsSchema = {
@@ -107,4 +169,9 @@ export type FunctionsSchema = {
     };
     output: RegisterResult;
   };
+  loadStatus: { input: { environment: string }; output: LoadStatusRow[] };
+  listRuns: { input: { environment: string; days: number }; output: RunRow[] };
+  runEntities: { input: { environment: string; runGuid: string }; output: RunEntityRow[] };
+  entityHistory: { input: { environment: string; landingzoneEntityId: number; limit: number }; output: RunEntityRow[] };
+  listChanges: { input: { limit: number }; output: ChangeRow[] };
 };

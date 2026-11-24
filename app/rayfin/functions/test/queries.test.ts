@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import sql from 'mssql';
 import { CHANGES, ENTITY_HISTORY, LOAD_STATUS, RUN_ENTITIES, RUNS_FOR_WORKSPACE } from '../src/queries.ts';
+import { codeWorkspaceOf, resolveDataWorkspace } from '../src/workspaces.ts';
 import { freshDb } from './localdb.ts';
 
 const CODE_D = '11111111-0000-0000-0000-000000000002';
@@ -61,6 +62,17 @@ test('entity history: all layers of one landing zone entity, newest first, limit
   const one = await q(ENTITY_HISTORY, { lz: 2, limit: 1 });
   assert.equal(one.length, 1);
   assert.equal(one[0].ErrorText, 'boom');
+});
+
+test('workspaces: D resolves to its DATA and CODE workspace', async () => {
+  const data = await resolveDataWorkspace(pool, 'INTEGRATION', 'D');
+  assert.equal(data.name, 'FMD INTEGRATION DATA (D)');
+  const code = await codeWorkspaceOf(pool, data.name);
+  assert.deepEqual(code, { name: 'FMD INTEGRATION CODE (D)', guid: CODE_D });
+});
+
+test('workspaces: an environment without a DATA workspace gives a readable error', async () => {
+  await assert.rejects(resolveDataWorkspace(pool, 'INTEGRATION', 'A'), /Geen DATA-workspace gevonden voor omgeving A/);
 });
 
 test('changes: newest first, limited', async () => {
