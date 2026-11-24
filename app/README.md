@@ -56,5 +56,16 @@ npm run build       # tsc en vite
 cd ../rayfin/functions && npx tsc --build
 ```
 
+**Querytests** (`rayfin/functions/test/`): de vaste leesqueries uit `rayfin/functions/src/queries.ts` draaien tegen een
+lokale kopie van de configdb. `test/localdb.ts` maakt de database `fmd_app_test`, laadt alle objecten uit
+`src/Config_Database` en daarna `test/seed.sql`. Dit is SQL Server 2022, niet Fabric SQL database: groen hier is geen
+bewijs voor Fabric.
+
+```
+docker run -d --name fmd-app-sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=<wachtwoord> -p 14333:1433 mcr.microsoft.com/mssql/server:2022-latest
+cd rayfin/functions
+FMD_TEST_SQL_PASSWORD=<wachtwoord> FMD_TEST_SQL_PORT=14333 npm test
+```
+
 `frontend/src/logic/golden.json` komt uit de notebook: `python scripts/registration_golden.py` (vanuit de repo-root).
 Draai dat opnieuw als je `NB_FMD_REGISTRATION_FUNCTIONS` wijzigt; een rode test betekent dat de port bijgewerkt moet worden.

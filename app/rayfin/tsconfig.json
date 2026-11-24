@@ -12,6 +12,7 @@
     "**/*"
   ],
   "exclude": [
-    ".temp/**/*"
+    ".temp/**/*",
+    "functions/test/**/*"
   ]
 }
