@@ -2,7 +2,7 @@
 import { Caption1, makeStyles, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, tokens } from '@fluentui/react-components';
 import { Fragment } from 'react';
 import type { RunEntityRow } from '../../../rayfin/functions/src/api-types.ts';
-import { formatDuration, formatRows, formatWhen, tableName } from '../monitoring/summary.ts';
+import { formatRows, formatWhen, runDuration, tableName } from '../monitoring/summary.ts';
 import { RunStatusBadge } from './StatusBadge.tsx';
 
 const LAYER: Record<RunEntityRow['EntityLayer'], string> = { Landingzone: 'Landing zone', Bronze: 'Bronze', Silver: 'Silver' };
@@ -36,7 +36,7 @@ export function EntityRuns({ rows, showName }: { rows: RunEntityRow[]; showName:
               {showName && <TableCell>{r.EntityName ? tableName(r.EntitySchema, r.EntityName) : `#${r.EntityId}`}</TableCell>}
               <TableCell>{LAYER[r.EntityLayer]}</TableCell>
               <TableCell>{formatWhen(r.StartTime)}</TableCell>
-              <TableCell>{r.Status === 'Running' ? 'loopt' : formatDuration(r.DurationSeconds)}</TableCell>
+              <TableCell>{runDuration(r)}</TableCell>
               <TableCell className={s.number}>{formatRows(r.RowsRead)}</TableCell>
               <TableCell className={s.number}>{formatRows(r.RowsWritten)}</TableCell>
               <TableCell><RunStatusBadge status={r.Status} /></TableCell>

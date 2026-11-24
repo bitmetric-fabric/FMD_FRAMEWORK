@@ -25,7 +25,7 @@ import { ArrowClockwiseRegular, DismissRegular } from '@fluentui/react-icons';
 import { useState } from 'react';
 import type { RunEntityRow, RunRow } from '../../../rayfin/functions/src/api-types.ts';
 import type { ScreenProps } from '../App.tsx';
-import { formatDuration, formatWhen } from '../monitoring/summary.ts';
+import { formatWhen, runDuration } from '../monitoring/summary.ts';
 import { client } from '../rayfin.ts';
 import { EntityRuns } from './EntityRuns.tsx';
 import { RunStatusBadge } from './StatusBadge.tsx';
@@ -55,7 +55,7 @@ function RunDetail({ environment, run, onClose, onError }: { environment: string
           Run van {formatWhen(run.StartTime)}
         </DrawerHeaderTitle>
         <Caption1>
-          {run.PipelineName} · <RunStatusBadge status={run.Status} /> · duur {formatDuration(run.DurationSeconds)}
+          {run.PipelineName} · <RunStatusBadge status={run.Status} /> · duur {runDuration(run)}
         </Caption1>
       </DrawerHeader>
       <DrawerBody>
@@ -110,7 +110,7 @@ export function Runs({ environment, onError }: ScreenProps) {
               <TableRow key={r.RunGuid}>
                 <TableCell><Link as="button" onClick={() => setSelected(r)}>{formatWhen(r.StartTime)}</Link></TableCell>
                 <TableCell>{r.PipelineName}</TableCell>
-                <TableCell>{formatDuration(r.DurationSeconds)}</TableCell>
+                <TableCell>{runDuration(r)}</TableCell>
                 <TableCell><RunStatusBadge status={r.Status} /></TableCell>
                 <TableCell className={s.number}>{r.Entities}</TableCell>
                 <TableCell className={s.number}><span className={r.FailedEntities > 0 ? s.bad : undefined}>{r.FailedEntities}</span></TableCell>

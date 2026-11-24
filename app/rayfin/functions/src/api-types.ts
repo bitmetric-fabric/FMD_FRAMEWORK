@@ -106,7 +106,8 @@ export type LoadStatusRow = {
   Status: LoadStatus;
 };
 
-export type RunStatus = 'Succeeded' | 'Failed' | 'Running';
+// Unknown: no end logged and started more than a day ago (cancelled, killed or timed out).
+export type RunStatus = 'Succeeded' | 'Failed' | 'Running' | 'Unknown';
 
 export type RunRow = {
   RunGuid: string;

@@ -22,7 +22,7 @@ import {
 import { ArrowClockwiseRegular } from '@fluentui/react-icons';
 import type { LoadStatusRow, RunRow } from '../../../rayfin/functions/src/api-types.ts';
 import type { ScreenProps } from '../App.tsx';
-import { formatDuration, formatWhen, recentErrors, summarize, tableName } from '../monitoring/summary.ts';
+import { formatDuration, formatWhen, loadRuns, recentErrors, runDuration, summarize, tableName } from '../monitoring/summary.ts';
 import { client } from '../rayfin.ts';
 import { useLoad } from './useLoad.ts';
 
@@ -52,8 +52,9 @@ export function Overview({ environment, onError, onOpenTable }: ScreenProps) {
     return { rows, runs };
   }, onError);
 
-  const summary = summarize(data?.rows ?? [], data?.runs ?? []);
-  const finished = (data?.runs ?? []).filter((r) => r.DurationSeconds !== null).slice(0, 14).reverse();
+  const runs = loadRuns(data?.runs ?? []);
+  const summary = summarize(data?.rows ?? [], runs);
+  const finished = runs.filter((r) => r.DurationSeconds !== null).slice(0, 14).reverse();
   const longest = Math.max(1, ...finished.map((r) => r.DurationSeconds ?? 0));
   const errors = recentErrors(data?.rows ?? [], 10);
   const last = summary.lastRun;
@@ -87,9 +88,9 @@ export function Overview({ environment, onError, onOpenTable }: ScreenProps) {
               <Caption1>Laatste run</Caption1>
               {last ? (
                 <>
-                  <span className={mergeClasses(s.number, last.Status === 'Failed' && s.bad)}>{formatDuration(last.DurationSeconds)}</span>
+                  <span className={mergeClasses(s.number, last.Status === 'Failed' && s.bad)}>{runDuration(last)}</span>
                   <Caption1 className={s.muted}>
-                    {formatWhen(last.StartTime)} · {last.Status === 'Failed' ? 'mislukt' : last.Status === 'Running' ? 'loopt nog' : 'geslaagd'}
+                    {formatWhen(last.StartTime)} · {last.Status === 'Failed' ? 'mislukt' : last.Status === 'Running' ? 'loopt nog' : last.Status === 'Unknown' ? 'geen einde gelogd' : 'geslaagd'}
                   </Caption1>
                 </>
               ) : (

@@ -17,6 +17,7 @@ const RUN: Record<RunStatus, { label: string; color: BadgeProps['color'] }> = {
   Succeeded: { label: 'Geslaagd', color: 'success' },
   Failed: { label: 'Mislukt', color: 'danger' },
   Running: { label: 'Loopt', color: 'brand' },
+  Unknown: { label: 'Geen einde gelogd', color: 'subtle' },
 };
 
 export function RunStatusBadge({ status }: { status: RunStatus }) {

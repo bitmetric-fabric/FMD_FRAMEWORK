@@ -39,3 +39,16 @@ const DATE_TIME = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'sho
 export function formatWhen(iso: string | null): string {
   return iso ? DATE_TIME.format(new Date(iso)) : '—';
 }
+
+// Duration of a run as shown in a list: a run without an end is either still running or ended without logging it.
+export function runDuration(run: Pick<RunRow, 'Status' | 'DurationSeconds'>): string {
+  if (run.DurationSeconds !== null) return formatDuration(run.DurationSeconds);
+  return run.Status === 'Running' ? 'loopt' : '—';
+}
+
+// The Overzicht is about loading; a discovery or maintenance run is not a "last run" there.
+const NOT_A_LOAD = new Set(['PL_FMD_DISCOVER_SOURCE', 'PL_FMD_MAINTENANCE']);
+
+export function loadRuns(runs: RunRow[]): RunRow[] {
+  return runs.filter((r) => !NOT_A_LOAD.has(r.PipelineName));
+}

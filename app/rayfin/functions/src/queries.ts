@@ -15,7 +15,11 @@ edges AS (
 // The error of one run, layer and entity: ErrorMessage from the JSON when there is one, else the raw LogData.
 const ERROR_TEXT = `
 OUTER APPLY (
-    SELECT TOP (1) LEFT(CASE WHEN ISJSON(l.[LogData]) = 1 THEN COALESCE(JSON_VALUE(l.[LogData], '$.ErrorMessage'), l.[LogData]) ELSE l.[LogData] END, 2000) AS [ErrorText]
+    -- Notebooks log "ErrorMessage"; copy pipelines log the activity error object under "Message".
+    SELECT TOP (1) LEFT(CASE WHEN ISJSON(l.[LogData]) = 1
+                             THEN COALESCE(JSON_VALUE(l.[LogData], '$.ErrorMessage'), JSON_VALUE(l.[LogData], '$.Message.message'),
+                                           JSON_VALUE(l.[LogData], '$.Message'), l.[LogData])
+                             ELSE l.[LogData] END, 2000) AS [ErrorText]
     FROM (
         SELECT [PipelineRunGuid], [EntityLayer], [EntityId], [LogType], [LogDateTime], [LogData] FROM [logging].[CopyActivityExecution]
         UNION ALL
@@ -56,9 +60,11 @@ tree AS (
     UNION ALL
     SELECT t.[Root], ed.[Child] FROM tree t JOIN edges ed ON ed.[Parent] = t.[Node] AND ed.[Child] <> t.[Node]
 ),
+-- LOAD_ALL logs a failure as soon as the landing zone fails and goes on with Bronze and Silver, so the run ends at its
+-- last End/Fail record, not its first.
 own AS (
     SELECT [PipelineRunGuid],
-           MIN(CASE WHEN [LogType] LIKE 'End%' OR [LogType] LIKE 'Fail%' THEN [LogDateTime] END) AS [EndTime],
+           MAX(CASE WHEN [LogType] LIKE 'End%' OR [LogType] LIKE 'Fail%' THEN [LogDateTime] END) AS [EndTime],
            MAX(CASE WHEN [LogType] LIKE 'Fail%' THEN 1 ELSE 0 END) AS [HasFailed],
            MAX(CASE WHEN [LogType] LIKE 'End%' THEN 1 ELSE 0 END) AS [HasEnded]
     FROM [logging].[PipelineExecution]
@@ -72,7 +78,9 @@ ent AS (
     GROUP BY t.[Root]
 )
 SELECT r.[RunGuid], r.[PipelineName], r.[StartTime], o.[EndTime],
-       CASE WHEN o.[HasFailed] = 1 THEN 'Failed' WHEN o.[HasEnded] = 1 THEN 'Succeeded' ELSE 'Running' END AS [Status],
+       -- A cancelled or killed run logs no end at all; after a day it is no longer shown as running.
+       CASE WHEN o.[HasFailed] = 1 THEN 'Failed' WHEN o.[HasEnded] = 1 THEN 'Succeeded'
+            WHEN r.[StartTime] < DATEADD(DAY, -1, SYSUTCDATETIME()) THEN 'Unknown' ELSE 'Running' END AS [Status],
        CASE WHEN o.[EndTime] IS NULL THEN NULL
             ELSE CAST(DATEDIFF_BIG(MILLISECOND, r.[StartTime], o.[EndTime]) / 1000.0 AS DECIMAL(18, 3)) END AS [DurationSeconds],
        ISNULL(n.[Entities], 0) AS [Entities], ISNULL(n.[FailedEntities], 0) AS [FailedEntities]

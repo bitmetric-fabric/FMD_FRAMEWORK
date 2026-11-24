@@ -51,19 +51,30 @@ INSERT INTO @runs VALUES
   ('CCCCCCCC-0000-0000-0000-000000000001', 'CCCCCCCC-0000-0000-0000-000000000000', @codeD, 'PL_FMD_LOAD_LANDINGZONE', DATEADD(MINUTE, -10, @now), NULL, NULL),
   ('CCCCCCCC-0000-0000-0000-000000000002', 'CCCCCCCC-0000-0000-0000-000000000001', @codeD, 'PL_FMD_LDZ_COPY_FROM_MYSQL_01', DATEADD(MINUTE, -9, @now), NULL, NULL),
   ('EEEEEEEE-0000-0000-0000-000000000000', NULL, @codeD, 'PL_FMD_LOAD_ALL', DATEADD(DAY, -40, @now), DATEADD(MINUTE, 20, DATEADD(DAY, -40, @now)), 'EndPipeline'),
+  ('FFFFFFFF-0000-0000-0000-000000000000', NULL, @codeD, 'PL_FMD_LOAD_ALL', DATEADD(DAY, -2, @now), DATEADD(MINUTE, 5, DATEADD(DAY, -2, @now)), 'FailedPipeline'),
+  ('FFFFFFFF-0000-0000-0000-000000000001', 'FFFFFFFF-0000-0000-0000-000000000000', @codeD, 'PL_FMD_LDZ_COPY_FROM_ASQL_01', DATEADD(DAY, -2, @now), DATEADD(MINUTE, 4, DATEADD(DAY, -2, @now)), 'FailedPipeline'),
+  ('99999999-0000-0000-0000-000000000000', NULL, @codeD, 'PL_FMD_DISCOVER_SOURCE', DATEADD(HOUR, -6, @now), DATEADD(SECOND, 40, DATEADD(HOUR, -6, @now)), 'EndPipeline'),
+  ('88888888-0000-0000-0000-000000000000', NULL, @codeD, 'PL_FMD_LOAD_ALL', DATEADD(DAY, -4, @now), NULL, NULL),
   ('DDDDDDDD-0000-0000-0000-000000000000', NULL, @codeT, 'PL_FMD_LOAD_ALL', DATEADD(DAY, -2, @now), DATEADD(MINUTE, 20, DATEADD(DAY, -2, @now)), 'EndPipeline');
 
 INSERT INTO logging.PipelineExecution (WorkspaceGuid, PipelineRunGuid, PipelineParentRunGuid, PipelineName, LogType, LogDateTime)
 SELECT Ws, Run, Parent, Name, 'StartPipeline', StartAt FROM @runs
 UNION ALL
-SELECT Ws, Run, Parent, Name, EndType, EndAt FROM @runs WHERE EndAt IS NOT NULL;
+SELECT Ws, Run, Parent, Name, EndType, EndAt FROM @runs WHERE EndAt IS NOT NULL
+UNION ALL
+-- Run F: LOAD_ALL logs its failure as soon as the landing zone fails, Bronze and Silver go on, and the run ends an hour later.
+SELECT @codeD, 'FFFFFFFF-0000-0000-0000-000000000000', NULL, 'PL_FMD_LOAD_ALL', 'EndPipeline', DATEADD(MINUTE, 65, DATEADD(DAY, -2, @now));
 
 INSERT INTO logging.CopyActivityExecution (WorkspaceGuid, PipelineRunGuid, PipelineParentRunGuid, EntityId, EntityLayer, LogType, LogDateTime, LogData) VALUES
   (@codeD, 'AAAAAAAA-0000-0000-0000-000000000002', 'AAAAAAAA-0000-0000-0000-000000000001', 1, 'Landingzone', 'StartCopyActivity', DATEADD(MINUTE, 1, DATEADD(DAY, -3, @now)), '{}'),
   (@codeD, 'AAAAAAAA-0000-0000-0000-000000000002', 'AAAAAAAA-0000-0000-0000-000000000001', 1, 'Landingzone', 'EndCopyActivity', DATEADD(MINUTE, 8, DATEADD(DAY, -3, @now)), '{"CopyOutput": {"rowsRead": 10, "rowsCopied": 10}}'),
   (@codeD, 'BBBBBBBB-0000-0000-0000-000000000002', 'BBBBBBBB-0000-0000-0000-000000000001', 2, 'Landingzone', 'StartCopyActivity', DATEADD(MINUTE, 1, DATEADD(DAY, -1, @now)), '{}'),
   (@codeD, 'BBBBBBBB-0000-0000-0000-000000000002', 'BBBBBBBB-0000-0000-0000-000000000001', 2, 'Landingzone', 'EndCopyActivity', DATEADD(MINUTE, 3, DATEADD(DAY, -1, @now)), '{"CopyOutput": {"rowsRead": 5, "rowsCopied": 5}}'),
-  (@codeD, 'CCCCCCCC-0000-0000-0000-000000000002', 'CCCCCCCC-0000-0000-0000-000000000001', 3, 'Landingzone', 'StartCopyActivity', DATEADD(MINUTE, -8, @now), '{}');
+  (@codeD, 'CCCCCCCC-0000-0000-0000-000000000002', 'CCCCCCCC-0000-0000-0000-000000000001', 3, 'Landingzone', 'StartCopyActivity', DATEADD(MINUTE, -8, @now), '{}'),
+  -- A copy failure as the copy pipelines log it: the activity error object under "Message".
+  (@codeD, 'FFFFFFFF-0000-0000-0000-000000000001', 'FFFFFFFF-0000-0000-0000-000000000000', 1, 'Landingzone', 'StartCopyActivity', DATEADD(MINUTE, 1, DATEADD(DAY, -2, @now)), '{}'),
+  (@codeD, 'FFFFFFFF-0000-0000-0000-000000000001', 'FFFFFFFF-0000-0000-0000-000000000000', 1, 'Landingzone', 'FailedCopyActivity', DATEADD(MINUTE, 3, DATEADD(DAY, -2, @now)),
+   '{"Action": "Error", "Message": {"errorCode": "2100", "message": "Login failed for user", "failureType": "UserError", "target": "CP_source_datalandingzone"}}');
 
 INSERT INTO logging.NotebookExecution (WorkspaceGuid, PipelineRunGuid, PipelineParentRunGuid, EntityId, EntityLayer, LogType, LogDateTime, LogData) VALUES
   (@codeD, 'AAAAAAAA-0000-0000-0000-000000000003', 'AAAAAAAA-0000-0000-0000-000000000000', 1, 'Bronze', 'StartNotebookActivity', DATEADD(MINUTE, 11, DATEADD(DAY, -3, @now)), '{"Action": "Start"}'),

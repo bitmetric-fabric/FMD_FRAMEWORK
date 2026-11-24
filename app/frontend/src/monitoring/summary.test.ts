@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { run, statusRow } from './fixtures.ts';
-import { formatDuration, formatRows, recentErrors, summarize, tableName } from './summary.ts';
+import { formatDuration, formatRows, loadRuns, recentErrors, runDuration, summarize, tableName } from './summary.ts';
 
 test('summarize on an empty installation', () => {
   assert.deepEqual(summarize([], []), { active: 0, failed: 0, queued: 0, neverLoaded: 0, lastRun: null });
@@ -42,4 +42,20 @@ test('recentErrors sorts on LastErrorAt, newest first, and limits', () => {
     statusRow({ SourceName: 'd', Status: 'Fout', LastErrorAt: '2026-11-23T06:00:00.000Z' }),
   ];
   assert.deepEqual(recentErrors(rows, 2).map((r) => r.SourceName), ['b', 'd']);
+});
+
+test('runDuration: running shows loopt, a run without an end that is not running shows a dash', () => {
+  assert.equal(runDuration(run({ Status: 'Running', DurationSeconds: null })), 'loopt');
+  assert.equal(runDuration(run({ Status: 'Unknown', DurationSeconds: null })), '—');
+  assert.equal(runDuration(run({ Status: 'Succeeded', DurationSeconds: 720 })), '12 min');
+});
+
+test('loadRuns leaves out discovery and maintenance runs', () => {
+  const runs = [
+    run({ RunGuid: 'load', PipelineName: 'PL_FMD_LOAD_ALL' }),
+    run({ RunGuid: 'disc', PipelineName: 'PL_FMD_DISCOVER_SOURCE' }),
+    run({ RunGuid: 'maint', PipelineName: 'PL_FMD_MAINTENANCE' }),
+    run({ RunGuid: 'bronze', PipelineName: 'PL_FMD_LOAD_BRONZE' }),
+  ];
+  assert.deepEqual(loadRuns(runs).map((r) => r.RunGuid), ['load', 'bronze']);
 });
