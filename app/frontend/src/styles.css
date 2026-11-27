@@ -140,7 +140,7 @@ h2 { font-size: 17px; margin: 0; }
 .tbl .name { font-family: var(--mono); font-size: 13px; }
 .tbl .subline { font-size: 12px; color: var(--muted); margin-top: 1px; }
 .tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
-.tbl .bad { color: var(--red); font-weight: 600; }
+.bad { color: var(--red); font-weight: 600; }
 .kv { width: 100%; border-collapse: collapse; }
 .kv td { padding: 9px 18px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .kv tr:last-child td { border-bottom: 0; }
