@@ -117,3 +117,8 @@ test('table run bars: at most n per table, newest first, only this workspace', a
   assert.ok(bars.every((b) => Number(b.LandingzoneEntityId) !== 4));
   assert.ok(bars.every((b) => 'Status' in b && 'DurationSeconds' in b));
 });
+
+test('table run bars: a step without an end older than a day is Unknown, a recent one Running', async () => {
+  const bars = (await q(TABLE_RUN_BARS, { ws: 'FMD INTEGRATION DATA (D)', n: 10 })).filter((b) => Number(b.LandingzoneEntityId) === 3);
+  assert.deepEqual(bars.map((b) => b.Status), ['Running', 'Unknown']);
+});

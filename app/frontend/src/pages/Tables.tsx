@@ -37,7 +37,7 @@ export function Tables({ environment, data, go, onError }: PageProps) {
   return (
     <>
       <h1>Tabellen</h1>
-      <p className="lead">Alle geregistreerde tabellen van deze omgeving: hoe ze geladen worden, in welke laag ze staan en hoe hun laatste runs liepen (hoogte is de duur, rood is mislukt). Klik op een tabel voor de details.</p>
+      <p className="lead">Alle geregistreerde tabellen van deze omgeving: hoe ze geladen worden, in welke laag ze staan en hoe hun laatste laadstappen liepen (één staafje per laag per load; hoogte is de duur, rood is mislukt, grijs is zonder einde). Klik op een tabel voor de details.</p>
 
       <div className="card filters">
         <div className="ftitle"><Filter />Filters</div>
@@ -86,7 +86,7 @@ export function Tables({ environment, data, go, onError }: PageProps) {
                 <th><span className="term" title="Landing zone (L), Bronze (B) en Silver (S). Groen is geladen, rood is waar de laatste run waarschijnlijk stopte, grijs is nog niet geladen.">Lagen</span></th>
                 <th>Laatst geladen</th>
                 <th><span className="term" title="Tot waar de laatste incrementele load kwam.">Watermark</span></th>
-                <th>Laatste runs</th>
+                <th><span className="term" title="Eén staafje per laadstap: deze tabel in één laag (landing zone, Bronze of Silver) in één load.">Laatste laadstappen</span></th>
               </tr>
             </thead>
             <tbody>

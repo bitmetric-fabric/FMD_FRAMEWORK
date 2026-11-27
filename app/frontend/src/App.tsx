@@ -13,10 +13,13 @@ import { Tables } from './pages/Tables.tsx';
 import { client, errorText, signIn, startEmbedded } from './rayfin.ts';
 import { EnvTabs } from './shell/EnvTabs.tsx';
 import { isProduction } from './shell/environment.ts';
+import { settled } from './shell/load.ts';
 import { environmentFromHash, pickEnvironment, routeAfterEnvironmentChange, type Route } from './shell/route.ts';
 import { Sidebar } from './shell/Sidebar.tsx';
 
-export type EnvData = { rows: LoadStatusRow[]; runs: RunRow[]; entities: Map<string, EntityRow>; loadedAt: Date };
+// runsError: the runs could not be read (a developer workspace without a registered CODE workspace, for instance);
+// the other pages still work.
+export type EnvData = { rows: LoadStatusRow[]; runs: RunRow[]; runsError: string | null; entities: Map<string, EntityRow>; loadedAt: Date };
 export type PageProps = { environment: string; data: EnvData; go(route: Route): void; onError(text: string): void };
 
 export const keyOf = (source: string, schema: string | null, name: string) => `${source}|${schema ?? ''}|${name}`;
@@ -45,11 +48,21 @@ export function App() {
   useEffect(() => {
     if (!signedIn) return;
     client.functions.whoAmI.invoke().then((w) => setCaller(w.caller)).catch((e) => setError(errorText(e)));
-    client.functions.listEnvironments.invoke().then((available) => {
-      setEnvs(available);
-      setEnvironment((current) => pickEnvironment(current, available));
-    }).catch((e) => setError(errorText(e)));
   }, [signedIn]);
+  // Also on Vernieuwen while the list is still missing (a first call can time out on a paused database).
+  useEffect(() => {
+    if (!signedIn || envs) return;
+    let current = true;
+    setError(null);
+    client.functions.listEnvironments.invoke().then((available) => {
+      if (!current) return;
+      setEnvs(available);
+      setEnvironment((e) => pickEnvironment(e, available));
+    }).catch((e) => current && setError(errorText(e)));
+    return () => {
+      current = false;
+    };
+  }, [signedIn, envs, round]);
 
   // The environment lives in the URL, so D and P can be open side by side in two browser tabs.
   useEffect(() => {
@@ -71,12 +84,12 @@ export function App() {
     setData(null);
     Promise.all([
       client.functions.loadStatus.invoke({ environment }),
-      client.functions.listRuns.invoke({ environment, days: 30 }),
+      settled(client.functions.listRuns.invoke({ environment, days: 30 }), [] as RunRow[]),
       client.functions.loadRegistration.invoke({ domain: DOMAIN, environment }),
     ])
       .then(([rows, runs, reg]) => {
         if (!current) return;
-        setData({ rows, runs, entities: new Map(reg.entities.map((e) => [keyOf(e.DataSourceName, e.SourceSchema, e.SourceName), e])), loadedAt: new Date() });
+        setData({ rows, runs: runs.value, runsError: runs.error, entities: new Map(reg.entities.map((e) => [keyOf(e.DataSourceName, e.SourceSchema, e.SourceName), e])), loadedAt: new Date() });
       })
       .catch((e) => current && setError(errorText(e)));
     return () => {

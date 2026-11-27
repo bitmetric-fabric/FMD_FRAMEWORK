@@ -1,7 +1,7 @@
 // The run bars of a table: oldest left, height is the duration against the longest run, colour is how it ended.
 import type { RunBar } from '../../../rayfin/functions/src/api-types.ts';
 
-export type Bar = { height: number; kind: 'ok' | 'fail' | 'run' | 'none' };
+export type Bar = { height: number; kind: 'ok' | 'fail' | 'run' | 'unknown' | 'none' };
 
 const MIN = 15;
 
@@ -10,7 +10,7 @@ export function barHeights(runs: Pick<RunBar, 'Status' | 'DurationSeconds'>[], s
   const shown = runs.slice(0, slots).reverse();
   const longest = Math.max(0, ...shown.map((r) => r.DurationSeconds ?? 0));
   const bars: Bar[] = shown.map((r) => {
-    const kind = r.Status === 'Failed' ? 'fail' : r.Status === 'Running' ? 'run' : 'ok';
+    const kind = r.Status === 'Failed' ? 'fail' : r.Status === 'Running' ? 'run' : r.Status === 'Unknown' ? 'unknown' : 'ok';
     if (r.DurationSeconds === null) return { height: r.Status === 'Running' ? 100 : MIN, kind };
     const height = longest > 0 ? Math.round((r.DurationSeconds / longest) * 100) : MIN;
     return { height: Math.max(MIN, height), kind };

@@ -37,3 +37,7 @@ test('barsByTable groups on LandingzoneEntityId and keeps the order', () => {
   assert.deepEqual(grouped.get(1)!.map((b) => b.StartTime), ['b', 'a']);
   assert.equal(grouped.get(2)!.length, 1);
 });
+
+test('barHeights: a run without a logged end is grey, not green', () => {
+  assert.deepEqual(barHeights([{ Status: 'Unknown', DurationSeconds: null }], 1), [{ height: 15, kind: 'unknown' }]);
+});

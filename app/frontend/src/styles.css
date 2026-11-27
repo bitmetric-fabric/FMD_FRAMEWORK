@@ -161,6 +161,7 @@ h2 { font-size: 17px; margin: 0; }
 .bars i { width: 5px; border-radius: 1px; background: var(--green); display: block; }
 .bars i.fail { background: var(--red); }
 .bars i.run { background: var(--blue); }
+.bars i.unknown { background: var(--line-strong); }
 .bars i.none { background: var(--line); height: 3px !important; }
 .bigbars { display: flex; align-items: flex-end; gap: 6px; height: 96px; margin-top: 12px; }
 .bigbars div { flex: 1; border-radius: 4px 4px 0 0; background: #a7d3c9; position: relative; }

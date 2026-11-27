@@ -19,6 +19,7 @@ export function Overview({ data, go }: PageProps) {
       <h1>Overzicht</h1>
       <p className="lead">Hoe het framework er in deze omgeving voor staat: welke tabellen een fout hebben, wat er in de wachtrij staat en hoe de laatste runs liepen. Klik op een tabel voor de details.</p>
 
+      {data.runsError && <div className="banner info">De runs van deze omgeving zijn niet te lezen: {data.runsError}</div>}
       <div className="grid4">
         <div className="card card-pad tile">
           <div className="label">Actieve tabellen</div>

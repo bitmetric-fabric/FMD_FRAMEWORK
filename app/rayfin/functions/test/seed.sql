@@ -75,6 +75,8 @@ INSERT INTO logging.CopyActivityExecution (WorkspaceGuid, PipelineRunGuid, Pipel
   (@codeD, 'BBBBBBBB-0000-0000-0000-000000000002', 'BBBBBBBB-0000-0000-0000-000000000001', 2, 'Landingzone', 'StartCopyActivity', DATEADD(MINUTE, 1, DATEADD(DAY, -1, @now)), '{}'),
   (@codeD, 'BBBBBBBB-0000-0000-0000-000000000002', 'BBBBBBBB-0000-0000-0000-000000000001', 2, 'Landingzone', 'EndCopyActivity', DATEADD(MINUTE, 3, DATEADD(DAY, -1, @now)), '{"CopyOutput": {"rowsRead": 5, "rowsCopied": 5}}'),
   (@codeD, 'CCCCCCCC-0000-0000-0000-000000000002', 'CCCCCCCC-0000-0000-0000-000000000001', 3, 'Landingzone', 'StartCopyActivity', DATEADD(MINUTE, -8, @now), '{}'),
+  -- Run H (4 days ago, never ended): its copy of entity 3 has a start and no end either.
+  (@codeD, '88888888-0000-0000-0000-000000000001', '88888888-0000-0000-0000-000000000000', 3, 'Landingzone', 'StartCopyActivity', DATEADD(DAY, -4, @now), '{}'),
   -- A copy failure as the copy pipelines log it: the activity error object under "Message".
   (@codeD, 'FFFFFFFF-0000-0000-0000-000000000001', 'FFFFFFFF-0000-0000-0000-000000000000', 1, 'Landingzone', 'StartCopyActivity', DATEADD(MINUTE, 1, DATEADD(DAY, -2, @now)), '{}'),
   (@codeD, 'FFFFFFFF-0000-0000-0000-000000000001', 'FFFFFFFF-0000-0000-0000-000000000000', 1, 'Landingzone', 'FailedCopyActivity', DATEADD(MINUTE, 3, DATEADD(DAY, -2, @now)),

@@ -78,7 +78,7 @@ export function TableDetail({ environment, data, go, id }: PageProps & { id: num
         <div><div className="sub">WATERMARK</div><div className="mono">{row.LoadValue ?? '—'}</div></div>
         <div><div className="sub">LAATSTE FOUT</div><div>{formatWhen(row.LastErrorAt)}</div></div>
         <div><div className="sub">WACHTRIJ</div><div>{row.PendingLandingzoneFiles + row.PendingBronzeFiles === 1 ? '1 bestand' : `${row.PendingLandingzoneFiles + row.PendingBronzeFiles} bestanden`}</div></div>
-        <div><div className="sub">LAATSTE RUNS</div><RunBars runs={runs ?? []} /></div>
+        <div><div className="sub">LAATSTE LAADSTAPPEN</div><RunBars runs={runs ?? []} /></div>
       </div>
 
       <div className="tabs">

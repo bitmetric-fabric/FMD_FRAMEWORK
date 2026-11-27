@@ -153,7 +153,10 @@ ranked AS (
       OR (e.[EntityLayer] = 'Bronze' AND e.[EntityId] = ent.[BronzeLayerEntityId])
       OR (e.[EntityLayer] = 'Silver' AND e.[EntityId] = ent.[SilverLayerEntityId])
 )
-SELECT [LandingzoneEntityId], [StartTime], [Status], [DurationSeconds]
+-- A step without an end for more than a day was cancelled or killed, not still running (as in RUNS_FOR_WORKSPACE).
+SELECT [LandingzoneEntityId], [StartTime],
+       CASE WHEN [Status] = 'Running' AND [StartTime] < DATEADD(DAY, -1, SYSUTCDATETIME()) THEN 'Unknown' ELSE [Status] END AS [Status],
+       [DurationSeconds]
 FROM ranked
 WHERE [rn] <= @n
 ORDER BY [LandingzoneEntityId], [StartTime] DESC`;

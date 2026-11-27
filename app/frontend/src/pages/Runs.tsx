@@ -21,6 +21,7 @@ export function Runs({ data, go }: PageProps) {
       <h1>Laden &amp; runs</h1>
       <p className="lead">Elke run van het framework in deze omgeving: wanneer hij liep, hoe lang, en hoeveel stappen er misgingen. Klik op een starttijd voor alle tabellen en lagen van die run.</p>
 
+      {data.runsError && <div className="banner info">De runs van deze omgeving zijn niet te lezen: {data.runsError}</div>}
       <div className="toolbar">
         <div className="seg" role="tablist" aria-label="Periode">
           {WINDOWS.map((w) => (

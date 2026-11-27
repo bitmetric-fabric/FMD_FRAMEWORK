@@ -48,7 +48,7 @@ export function Layers({ states }: { states: Record<'L' | 'B' | 'S', LayerState>
 // Last runs as bars, oldest left: height is the duration against the longest, colour is how it ended.
 export function RunBars({ runs, slots = 10 }: { runs: Pick<RunBar, 'Status' | 'DurationSeconds'>[]; slots?: number }) {
   return (
-    <span className="bars" title={`Laatste ${Math.min(runs.length, slots)} runs`}>
+    <span className="bars" title={runs.length === 0 ? 'Nog geen laadstappen' : `Laatste ${Math.min(runs.length, slots)} laadstappen (een tabel in een laag)`}>
       {barHeights(runs, slots).map((b, i) => (
         <i key={i} className={b.kind === 'ok' ? undefined : b.kind} style={b.kind === 'none' ? undefined : { height: `${b.height}%` }} />
       ))}
