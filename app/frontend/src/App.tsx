@@ -3,7 +3,10 @@ import { RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import type { EntityRow, Environments, LoadStatusRow, RunRow } from '../../rayfin/functions/src/api-types.ts';
 import { DOMAIN } from './config.ts';
+import { Overview } from './pages/Overview.tsx';
 import { Placeholder } from './pages/Placeholder.tsx';
+import { TableDetail } from './pages/TableDetail.tsx';
+import { Tables } from './pages/Tables.tsx';
 import { client, errorText, signIn, startEmbedded } from './rayfin.ts';
 import { EnvTabs } from './shell/EnvTabs.tsx';
 import { isProduction } from './shell/environment.ts';
@@ -87,9 +90,11 @@ export function App() {
   let page: ReactElement | null = null;
   if (data) {
     const props: PageProps = { environment, data, go, onError: setError };
-    const pages: Partial<Record<Route['screen'], ReactElement>> = {};
+    const pages: Partial<Record<Route['screen'], ReactElement>> = {
+      overview: <Overview {...props} />,
+      tables: route.table !== undefined ? <TableDetail {...props} id={route.table} /> : <Tables {...props} />,
+    };
     page = pages[route.screen] ?? <Placeholder screen={route.screen} />;
-    void props;
   }
 
   return (

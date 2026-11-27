@@ -1,7 +1,8 @@
 // Spike: small building blocks in the new style.
 import { Check, Circle, Clock, Loader, Minus, Pause, X } from 'lucide-react';
 import type { ReactElement } from 'react';
-import type { LoadStatus, RunEntityRow, RunStatus } from '../../rayfin/functions/src/api-types.ts';
+import type { LoadStatus, RunBar, RunStatus } from '../../rayfin/functions/src/api-types.ts';
+import { barHeights } from './monitoring/bars.ts';
 import type { LayerState } from './monitoring/tables.ts';
 
 const LOAD: Record<LoadStatus, { cls: string; icon: ReactElement }> = {
@@ -45,19 +46,11 @@ export function Layers({ states }: { states: Record<'L' | 'B' | 'S', LayerState>
 }
 
 // Last runs as bars, oldest left: height is the duration against the longest, colour is how it ended.
-export function RunBars({ runs, slots = 10 }: { runs: Pick<RunEntityRow, 'Status' | 'DurationSeconds'>[]; slots?: number }) {
-  const last = runs.slice(0, slots).reverse();
-  const longest = Math.max(1, ...last.map((r) => r.DurationSeconds ?? 0));
-  const empty = slots - last.length;
+export function RunBars({ runs, slots = 10 }: { runs: Pick<RunBar, 'Status' | 'DurationSeconds'>[]; slots?: number }) {
   return (
-    <span className="bars" title={`Laatste ${last.length} runs`}>
-      {Array.from({ length: empty }, (_, i) => <i key={`e${i}`} className="none" />)}
-      {last.map((r, i) => (
-        <i
-          key={i}
-          className={r.Status === 'Failed' ? 'fail' : r.Status === 'Running' ? 'run' : undefined}
-          style={{ height: `${Math.max(15, ((r.DurationSeconds ?? longest) / longest) * 100)}%` }}
-        />
+    <span className="bars" title={`Laatste ${Math.min(runs.length, slots)} runs`}>
+      {barHeights(runs, slots).map((b, i) => (
+        <i key={i} className={b.kind === 'ok' ? undefined : b.kind} style={b.kind === 'none' ? undefined : { height: `${b.height}%` }} />
       ))}
     </span>
   );
