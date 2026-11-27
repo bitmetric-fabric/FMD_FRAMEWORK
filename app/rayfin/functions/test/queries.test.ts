@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import sql from 'mssql';
-import { CHANGES, ENTITY_HISTORY, LOAD_STATUS, RUN_ENTITIES, RUNS_FOR_WORKSPACE } from '../src/queries.ts';
+import { CHANGES, DATA_WORKSPACES, ENTITY_HISTORY, LOAD_STATUS, RUN_ENTITIES, RUNS_FOR_WORKSPACE, TABLE_RUN_BARS } from '../src/queries.ts';
 import { codeWorkspaceOf, resolveDataWorkspace } from '../src/workspaces.ts';
 import { freshDb } from './localdb.ts';
 
@@ -102,4 +102,18 @@ test('changes: newest first, limited', async () => {
   const rows = await q(CHANGES, { limit: 1 });
   assert.equal(rows.length, 1);
   assert.equal(rows[0].ChangedBy, 'b@example.com');
+});
+
+test('data workspaces: only those with an active landing zone', async () => {
+  const names = (await q(DATA_WORKSPACES, {})).map((r) => r.Name).sort();
+  assert.deepEqual(names, ['DEV_MITCHELL_FMD_INTEGRATION_DATA', 'FMD INTEGRATION DATA (D)', 'FMD INTEGRATION DATA (T)']);
+});
+
+test('table run bars: at most n per table, newest first, only this workspace', async () => {
+  const bars = await q(TABLE_RUN_BARS, { ws: 'FMD INTEGRATION DATA (D)', n: 2 });
+  const one = bars.filter((b) => Number(b.LandingzoneEntityId) === 1);
+  assert.equal(one.length, 2);
+  assert.ok(one[0].StartTime > one[1].StartTime);
+  assert.ok(bars.every((b) => Number(b.LandingzoneEntityId) !== 4));
+  assert.ok(bars.every((b) => 'Status' in b && 'DurationSeconds' in b));
 });

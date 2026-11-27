@@ -21,9 +21,11 @@ import type {
   RunRow,
   RunEntityRow,
   ChangeRow,
+  Environments,
+  RunBar,
 } from './api-types.js';
-import { CHANGES, ENTITY_HISTORY, LOAD_STATUS, RUN_ENTITIES, RUNS_FOR_WORKSPACE } from './queries.js';
-import { plain, requireInt } from './rows.js';
+import { CHANGES, DATA_WORKSPACES, ENTITY_HISTORY, LOAD_STATUS, RUN_ENTITIES, RUNS_FOR_WORKSPACE, TABLE_RUN_BARS } from './queries.js';
+import { environmentsFromWorkspaces, plain, requireInt } from './rows.js';
 import { codeWorkspaceOf, registerCall, resolveDataWorkspace } from './workspaces.js';
 
 const udf = new UserDataFunctions();
@@ -373,7 +375,7 @@ udf.func(
   'entityHistory',
   async (environment: string, landingzoneEntityId: number, limit: number, ctx: Ctx): Promise<RunEntityRow[]> => {
     requireEnvironment(environment);
-    const id = requireInt(landingzoneEntityId, 1, Number.MAX_SAFE_INTEGER, 'Tabel-id');
+    const id = requireInt(landingzoneEntityId, 1, 2147483647, 'Tabel-id');
     const n = requireInt(limit, 1, 500, 'Aantal regels');
     return withDb(ctx, async (pool) =>
       plain<RunEntityRow>((await pool.request().input('lz', sql.Int, id).input('limit', sql.Int, n).query(ENTITY_HISTORY)).recordset),
@@ -387,6 +389,26 @@ udf.func(
   async (limit: number, ctx: Ctx): Promise<ChangeRow[]> => {
     const n = requireInt(limit, 1, 500, 'Aantal regels');
     return withDb(ctx, async (pool) => plain<ChangeRow>((await pool.request().input('limit', sql.Int, n).query(CHANGES)).recordset));
+  },
+  [],
+);
+
+udf.func(
+  'listEnvironments',
+  async (ctx: Ctx): Promise<Environments> =>
+    withDb(ctx, async (pool) => environmentsFromWorkspaces(((await pool.request().query(DATA_WORKSPACES)).recordset as Row[]).map((r) => String(r.Name)))),
+  [],
+);
+
+// Ten bars per table: the run history shown in every row of the Tabellen screen, in one call for all tables.
+udf.func(
+  'listTableRunBars',
+  async (environment: string, ctx: Ctx): Promise<RunBar[]> => {
+    const e = requireEnvironment(environment);
+    return withDb(ctx, async (pool) => {
+      const ws = await resolveDataWorkspace(pool, DOMAIN, e);
+      return plain<RunBar>((await pool.request().input('ws', sql.NVarChar(100), ws.name).input('n', sql.Int, 10).query(TABLE_RUN_BARS)).recordset);
+    });
   },
   [],
 );

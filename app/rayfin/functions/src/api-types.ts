@@ -147,6 +147,12 @@ export type ChangeRow = {
   Reason: string;
 };
 
+// Environments that have a DATA workspace in this installation (D, T, A, P) and the developer workspaces (DEV_<NAME>).
+export type Environments = { environments: string[]; developer: string[] };
+
+// One bar of a table's run history: one table in one layer in one run.
+export type RunBar = { LandingzoneEntityId: number; StartTime: string | null; Status: RunStatus; DurationSeconds: number | null };
+
 type NoInput = Record<string, never>;
 
 export type FunctionsSchema = {
@@ -175,4 +181,6 @@ export type FunctionsSchema = {
   runEntities: { input: { environment: string; runGuid: string }; output: RunEntityRow[] };
   entityHistory: { input: { environment: string; landingzoneEntityId: number; limit: number }; output: RunEntityRow[] };
   listChanges: { input: { limit: number }; output: ChangeRow[] };
+  listEnvironments: { input: NoInput; output: Environments };
+  listTableRunBars: { input: { environment: string }; output: RunBar[] };
 };

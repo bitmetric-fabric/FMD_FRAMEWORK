@@ -123,3 +123,37 @@ export const CHANGES = `
 SELECT TOP (@limit) [ChangeId], [ChangeDateTime], [ChangedBy], [Action], [ObjectType], [ObjectId], [OldValue], [NewValue], [Reason]
 FROM [logging].[ConfigChange]
 ORDER BY [ChangeDateTime] DESC, [ChangeId] DESC`;
+
+// The DATA workspaces of the integration domain that have an active landing zone: one per environment, plus the
+// developer workspaces. The environment code is derived from the name in rows.ts (environmentsFromWorkspaces).
+export const DATA_WORKSPACES = `
+SELECT DISTINCT w.[Name]
+FROM [integration].[Workspace] w
+JOIN [integration].[Lakehouse] l ON l.[WorkspaceGuid] = w.[WorkspaceGuid] AND l.[Name] = 'LH_DATA_LANDINGZONE' AND l.[IsActive] = 1
+WHERE w.[Name] LIKE '%INTEGRATION DATA%' OR w.[Name] LIKE '%INTEGRATION[_]DATA%'
+ORDER BY w.[Name]`;
+
+// @ws: name of the DATA workspace; @n: bars per table. The last @n entity runs of every table, over all three layers.
+export const TABLE_RUN_BARS = `
+WITH ent AS (
+    SELECT le.[LandingzoneEntityId], ble.[BronzeLayerEntityId], sle.[SilverLayerEntityId]
+    FROM [integration].[LandingzoneEntity] le
+    JOIN [integration].[Lakehouse] lh ON lh.[LakehouseId] = le.[LakehouseId]
+    JOIN [integration].[Workspace] w ON w.[WorkspaceGuid] = lh.[WorkspaceGuid]
+    LEFT JOIN [integration].[BronzeLayerEntity] ble ON ble.[LandingzoneEntityId] = le.[LandingzoneEntityId]
+    LEFT JOIN [integration].[SilverLayerEntity] sle ON sle.[BronzeLayerEntityId] = ble.[BronzeLayerEntityId]
+    WHERE w.[Name] = @ws
+),
+ranked AS (
+    SELECT ent.[LandingzoneEntityId], e.[StartTime], e.[Status], e.[DurationSeconds],
+           ROW_NUMBER() OVER (PARTITION BY ent.[LandingzoneEntityId] ORDER BY e.[StartTime] DESC) AS [rn]
+    FROM ent
+    JOIN [logging].[vw_ExecutionSummary] e
+      ON (e.[EntityLayer] = 'Landingzone' AND e.[EntityId] = ent.[LandingzoneEntityId])
+      OR (e.[EntityLayer] = 'Bronze' AND e.[EntityId] = ent.[BronzeLayerEntityId])
+      OR (e.[EntityLayer] = 'Silver' AND e.[EntityId] = ent.[SilverLayerEntityId])
+)
+SELECT [LandingzoneEntityId], [StartTime], [Status], [DurationSeconds]
+FROM ranked
+WHERE [rn] <= @n
+ORDER BY [LandingzoneEntityId], [StartTime] DESC`;
