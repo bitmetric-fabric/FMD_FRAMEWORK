@@ -75,11 +75,6 @@ button { font: inherit; color: inherit; }
 
 /* ---- top bar ---- */
 .top { display: flex; align-items: center; gap: 12px; padding: 12px 32px; border-bottom: 1px solid var(--line); background: var(--card); }
-.env { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 6px 4px 12px; background: var(--card); }
-.env.prod { border-color: var(--red); background: var(--red-soft); }
-.env select { border: 0; background: transparent; font: inherit; font-weight: 600; padding: 2px 4px; cursor: pointer; }
-.env-tag { font-size: 12px; color: var(--muted); }
-.env.prod .env-tag { color: var(--red); font-weight: 600; }
 .top-right { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
 .live { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 20px; padding: 2px 10px; background: var(--card); }
 

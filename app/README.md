@@ -4,10 +4,10 @@ Eén app om een FMD-installatie te beheren en te monitoren, gebouwd met Fabric A
 [`docs/superpowers/specs/2026-11-24-fmd-beheer-app-design.md`](../docs/superpowers/specs/2026-11-24-fmd-beheer-app-design.md).
 Beslissing en afwegingen: [ADR-023](../docs/adr/023-registratie-editor-als-fabric-app.md).
 
-**Stand (2026-11-24): fase 1, alleen lezen.** Overzicht, Tabellen, Laden & runs en Logboek werken. Connecties, Bronnen,
-Wachtrij & watermarks en Omgevingen staan in het menu met "volgt"; gebruik daarvoor zolang `NB_REGISTRATIE`. Wijzigen
-komt in fase 2 (met bestaande procedures) en fase 3 (nieuwe backend). De app is **nog niet in Fabric gedraaid**: de
-queries zijn getest tegen een lokale SQL Server, de schermen met een nagebootste client.
+**Stand (2026-11-27): fase 1, alleen lezen, in de eigen stijl.** Overzicht, Tabellen (met een detailpagina per tabel),
+Laden & runs (met een detailpagina per run) en Logboek werken. Connecties, Bronnen, Wachtrij & watermarks en Omgevingen
+staan in het menu met "volgt"; gebruik daarvoor zolang `NB_REGISTRATIE`. Wijzigen komt in fase 2 en 3. De app is **nog
+niet in Fabric gedraaid**: de queries zijn getest tegen een lokale SQL Server, de schermen met een nagebootste client.
 
 ## Indeling
 
@@ -22,14 +22,18 @@ app/
     api-types.ts                   het contract tussen frontend en Functions
   rayfin/functions/test/           querytests tegen een lokale kopie van de configdb
   frontend/src/
-    shell/                         menu, omgevingskiezer (Productie in rood), thema
-    screens/                       Overzicht, Tabellen (met zijpaneel), Laden & runs, Logboek
-    monitoring/                    pure hulpfuncties met tests (samenvatting, status per laag, filter)
+    App.tsx                        laadt per omgeving de laadstatus, runs en registratie; kiest de pagina
+    styles.css                     de stijl: design tokens in :root, alleen licht thema
+    ui.tsx                         statuspillen, laaglabels L/B/S, runstaafjes
+    shell/                         zijbalk met bronnen en tabellen, omgevingstabbladen, routes (#env= in de URL)
+    pages/                         Overzicht, Tabellen, tabeldetail, Laden & runs, rundetail, Logboek
+    monitoring/                    pure hulpfuncties met tests (samenvatting, status per laag, filter, staafjes)
     logic/                         registratielogica uit P-030, voor fase 2
 ```
 
-Opzet van het scherm: Fluent UI 2 in de stijl van Fabric. Labels in gewoon Nederlands; de vakterm staat in een
-tooltip. Niets start vanzelf behalve het lezen van het gekozen scherm.
+Opzet van het scherm: een eigen stijl met design tokens en de iconen van `lucide-react` (ontwerp, "Stijl, tweede ronde").
+Labels in gewoon Nederlands; de vakterm staat in een tooltip. Niets start vanzelf behalve het lezen van het gekozen scherm.
+Het Bitmetric-logo linksonder volgt zodra er een SVG is.
 
 ## Vereisten
 
