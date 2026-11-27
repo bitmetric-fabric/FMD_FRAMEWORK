@@ -9,10 +9,9 @@
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@fluentui/react-components": "^9.75.3",
-    "@fluentui/react-icons": "^2.0.347",
     "@microsoft/rayfin-auth-provider-fabric": "^1.36.2",
     "@microsoft/rayfin-client": "^1.36.2",
+    "lucide-react": "^1.82.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

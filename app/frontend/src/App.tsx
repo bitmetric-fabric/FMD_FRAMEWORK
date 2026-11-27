@@ -1,53 +1,34 @@
-import {
-  Button,
-  FluentProvider,
-  MessageBar,
-  MessageBarActions,
-  MessageBarBody,
-  MessageBarTitle,
-  Spinner,
-} from '@fluentui/react-components';
-import { DismissRegular } from '@fluentui/react-icons';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { WhoAmI } from '../../rayfin/functions/src/api-types.ts';
+// The beheer app: sidebar with menu and sources, environment tabs on top, one page at a time.
+import { RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import type { EntityRow, Environments, LoadStatusRow, RunRow } from '../../rayfin/functions/src/api-types.ts';
+import { DOMAIN } from './config.ts';
+import { Placeholder } from './pages/Placeholder.tsx';
 import { client, errorText, signIn, startEmbedded } from './rayfin.ts';
-import { Logbook } from './screens/Logbook.tsx';
-import { Overview } from './screens/Overview.tsx';
-import { Placeholder } from './screens/Placeholder.tsx';
-import { Runs } from './screens/Runs.tsx';
-import { Tables } from './screens/Tables.tsx';
-import { AppShell } from './shell/AppShell.tsx';
-import { parseEnvironment } from './shell/environment.ts';
-import { NAV, type ScreenKey } from './shell/nav.ts';
-import { darkTheme, lightTheme } from './theme.ts';
+import { EnvTabs } from './shell/EnvTabs.tsx';
+import { isProduction } from './shell/environment.ts';
+import { environmentFromHash, pickEnvironment, routeAfterEnvironmentChange, type Route } from './shell/route.ts';
+import { Sidebar } from './shell/Sidebar.tsx';
 
-// Per-viewer conveniences only; the app works the same when storage is blocked.
-function stored(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-function store(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* not kept: fine */
-  }
-}
+export type EnvData = { rows: LoadStatusRow[]; runs: RunRow[]; entities: Map<string, EntityRow>; loadedAt: Date };
+export type PageProps = { environment: string; data: EnvData; go(route: Route): void; onError(text: string): void };
 
-// What a screen gets: the environment, and a way to report an error at the top of the page.
-export type ScreenProps = { environment: string; onError(text: string): void; onOpenTable(landingzoneEntityId: number): void; openTable: number | null };
+export const keyOf = (source: string, schema: string | null, name: string) => `${source}|${schema ?? ''}|${name}`;
 
 export function App() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  const [who, setWho] = useState<WhoAmI | null>(null);
-  const [dark, setDark] = useState(() => (stored('fmd-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark');
-  const [environment, setEnvironment] = useState(() => parseEnvironment(stored('fmd-environment') ?? '') ?? 'D');
-  const [screen, setScreen] = useState<ScreenKey>('overview');
-  const [openTable, setOpenTable] = useState<number | null>(null);
+  const [caller, setCaller] = useState<string | null>(null);
+  const [envs, setEnvs] = useState<Environments | null>(null);
+  const [environment, setEnvironment] = useState<string>(() => environmentFromHash(location.hash) ?? 'D');
+  const [route, setRoute] = useState<Route>({ screen: 'overview' });
+  const [data, setData] = useState<EnvData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+
+  const changeEnvironment = useCallback((e: string) => {
+    setRoute(routeAfterEnvironmentChange);
+    setEnvironment(e);
+  }, []);
 
   useEffect(() => {
     startEmbedded().then((s) => setSignedIn(Boolean(s))).catch((e) => {
@@ -56,58 +37,92 @@ export function App() {
     });
   }, []);
   useEffect(() => {
-    if (signedIn) client.functions.whoAmI.invoke().then(setWho).catch((e) => setError(errorText(e)));
+    if (!signedIn) return;
+    client.functions.whoAmI.invoke().then((w) => setCaller(w.caller)).catch((e) => setError(errorText(e)));
+    client.functions.listEnvironments.invoke().then((available) => {
+      setEnvs(available);
+      setEnvironment((current) => pickEnvironment(current, available));
+    }).catch((e) => setError(errorText(e)));
   }, [signedIn]);
-  useEffect(() => store('fmd-theme', dark ? 'dark' : 'light'), [dark]);
-  useEffect(() => store('fmd-environment', environment), [environment]);
 
-  const changeEnvironment = useCallback((e: string) => {
+  // The environment lives in the URL, so D and P can be open side by side in two browser tabs.
+  useEffect(() => {
+    history.replaceState(null, '', `#env=${environment}`);
+  }, [environment]);
+  useEffect(() => {
+    const follow = () => {
+      const e = environmentFromHash(location.hash);
+      if (e) changeEnvironment(envs ? pickEnvironment(e, envs) : e);
+    };
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, [envs, changeEnvironment]);
+
+  useEffect(() => {
+    if (!envs) return;
+    let current = true;
     setError(null);
-    setOpenTable(null);
-    setEnvironment(e);
-  }, []);
-  const changeScreen = useCallback((k: ScreenKey) => {
+    setData(null);
+    Promise.all([
+      client.functions.loadStatus.invoke({ environment }),
+      client.functions.listRuns.invoke({ environment, days: 30 }),
+      client.functions.loadRegistration.invoke({ domain: DOMAIN, environment }),
+    ])
+      .then(([rows, runs, reg]) => {
+        if (!current) return;
+        setData({ rows, runs, entities: new Map(reg.entities.map((e) => [keyOf(e.DataSourceName, e.SourceSchema, e.SourceName), e])), loadedAt: new Date() });
+      })
+      .catch((e) => current && setError(errorText(e)));
+    return () => {
+      current = false;
+    };
+  }, [envs, environment, round]);
+
+  const go = useCallback((r: Route) => {
     setError(null);
-    setScreen(k);
+    setRoute(r);
   }, []);
-  const onOpenTable = useCallback((id: number) => {
-    setOpenTable(id);
-    setScreen('tables');
-  }, []);
+  const prod = isProduction(environment);
 
-  const props: ScreenProps = { environment, onError: setError, onOpenTable, openTable };
-  const item = NAV.find((n) => n.key === screen)!;
-  const screens: Partial<Record<ScreenKey, ReactNode>> = {
-    overview: <Overview {...props} />,
-    tables: <Tables {...props} />,
-    runs: <Runs {...props} />,
-    logbook: <Logbook {...props} />,
-  };
-
-  let body: ReactNode;
-  if (signedIn === null) body = <Spinner label="Aanmelden…" />;
-  else if (!signedIn) {
-    body = (
-      <Button appearance="primary" onClick={() => signIn().then(() => setSignedIn(true)).catch((e) => setError(errorText(e)))}>
-        Aanmelden met Fabric
-      </Button>
-    );
-  } else body = <div key={`${environment}-${screen}`}>{screens[screen] ?? <Placeholder item={item} />}</div>;
+  let page: ReactElement | null = null;
+  if (data) {
+    const props: PageProps = { environment, data, go, onError: setError };
+    const pages: Partial<Record<Route['screen'], ReactElement>> = {};
+    page = pages[route.screen] ?? <Placeholder screen={route.screen} />;
+    void props;
+  }
 
   return (
-    <FluentProvider theme={dark ? darkTheme : lightTheme}>
-      <AppShell screen={screen} onScreen={changeScreen} environment={environment} onEnvironment={changeEnvironment} dark={dark} onDark={setDark} caller={who?.caller ?? null}>
-        {error && (
-          <MessageBar intent="error" style={{ marginBottom: 16 }}>
-            <MessageBarBody>
-              <MessageBarTitle>Er ging iets mis</MessageBarTitle>
-              {error}
-            </MessageBarBody>
-            <MessageBarActions containerAction={<Button appearance="transparent" aria-label="Sluiten" icon={<DismissRegular />} onClick={() => setError(null)} />} />
-          </MessageBar>
-        )}
-        {body}
-      </AppShell>
-    </FluentProvider>
+    <div className="app">
+      <Sidebar route={route} rows={data?.rows ?? []} caller={caller} go={go} />
+      <div className="main">
+        <header className={`top${prod ? ' prod' : ''}`}>
+          {envs && <EnvTabs environments={envs.environments} developer={envs.developer} value={environment} onChange={changeEnvironment} />}
+          {prod && <span className="prodnote">Wijzigen vraagt bevestiging</span>}
+          <div className="top-right">
+            {data && (
+              <span className="live">
+                <span className="dot green" />
+                Bijgewerkt {data.loadedAt.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+            <button className="btn" title="Vernieuwen" onClick={() => setRound((r) => r + 1)}>
+              <RefreshCw />
+              <span className="btn-label">Vernieuwen</span>
+            </button>
+          </div>
+        </header>
+        <div className="content">
+          <div className="content-inner">
+            {error && <div className="banner err" role="alert">{error}</div>}
+            {signedIn === false && (
+              <button className="btn primary" onClick={() => signIn().then(() => setSignedIn(true)).catch((e) => setError(errorText(e)))}>Aanmelden met Fabric</button>
+            )}
+            {signedIn && !data && !error && <p className="muted">Laden…</p>}
+            {page}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
