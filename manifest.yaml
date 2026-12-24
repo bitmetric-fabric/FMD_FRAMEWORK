@@ -1,0 +1,164 @@
+# FMD klant-manifest
+#
+# Eén bestand per klantimplementatie, ingevuld bij oplevering. Bevat alles wat per
+# klant vaststaat en daarna niet meer verandert (ADR-003).
+#
+# Hoort hier NIET:
+#   - waarden die per omgeving verschillen binnen één klant  → Variable Library
+#   - waarden die tijdens gebruik veranderen                 → integration.* tabellen
+#
+# Kopieer naar manifest.yaml (niet in git bij gevoelige waarden) en vul in.
+# De setup-notebooks lezen dit bestand; niets hiervan hoort nog in een notebookcel.
+
+# --- Herkomst van de framework-code -----------------------------------------
+# Was hardcoded op regel 274/288 van de setup-notebooks (triage V1).
+repository:
+  owner: bitmetric-fabric
+  name: FMD_FRAMEWORK
+  branch: test/lennard
+
+# --- Naamgeving --------------------------------------------------------------
+naming:
+  domain_name: INTEGRATION          # gedeelde ingestielaag
+  framework_pre_fix: 'TEST'           # voorvoegsel voor alle workspace- en pipelinenamen, bv. 'ACME' geeft 'ACME INTEGRATION CODE (D)'
+  connection_prefix: CON_FMDTEST      # voorvoegsel van de framework-connecties (CON_FMD_FABRIC_SQL e.d.); tenant-breed, kies het vóór de eerste installatie
+  business_domains:
+    - FINANCE
+    # - SALES
+    # - HR
+
+# --- Fabric-domeinen ---------------------------------------------------------
+# Fabric-domeinen (Admin portal -> Domains) zijn tenant-breed. Met create: true
+# maakt NB_SETUP_FMD het domein naming.domain_name aan en NB_SETUP_BUSINESS_DOMAINS
+# een domein per business domain. Daarna hangen ze de workspaces eraan en zetten ze
+# de beschrijving en de contributors, ook van een bestaand domein met die naam.
+# Vraagt de rol Fabric Administrator. Laat op false tenzij de klant dat in de
+# intake kiest: de domeinindeling is een beslissing van de beheerder van de tenant.
+fabric_domains:
+  create: false
+
+# --- Omgevingen --------------------------------------------------------------
+# Vier value sets worden altijd meegeleverd; hier bepaal je welke actief zijn
+# (triage V4). Een klant met DTAP zet Acceptance erbij, een klant met DTP niet.
+# De volgorde bepaalt de stage-volgorde van de Deployment Pipeline.
+#
+# Workspacenamen krijgen de `short` als achtervoegsel, bv. 'FINANCE DATA (D)' -
+# behalve voor Production: die workspace heet gewoon 'FINANCE DATA', zonder
+# omgevingsmarker (short 'P' is daarop de enige uitzondering, zie ws_suffix()
+# in de manifest-bootstrap-cel).
+#
+# capacity        : capaciteit voor de gedeelde ingestielaag (INTEGRATION).
+# capacity_business_domain : optioneel. Capaciteit voor de workspaces van de
+#   business domains in deze omgeving. Weggelaten betekent: dezelfde als
+#   `capacity`. Vul hem in als Gold op een eigen capaciteit moet draaien.
+environments:
+  - name: Development
+    short: D
+    capacity: 'Trial-20261111T073653Z-Y3sV3SCrDU-QQEnNUKWQYQ'
+    # capacity_business_domain: 'Trial-20261111T073653Z-Y3sV3SCrDU-QQEnNUKWQYQ'
+  - name: Test
+    short: T
+    capacity: 'Trial-20261111T073653Z-Y3sV3SCrDU-QQEnNUKWQYQ'
+    # capacity_business_domain: 'Trial-20261111T073653Z-Y3sV3SCrDU-QQEnNUKWQYQ'
+  # - name: Acceptance
+  #   short: A
+  #   capacity: 'Trial-20261111T073653Z-Y3sV3SCrDU-QQEnNUKWQYQ'
+  #   # capacity_business_domain: 'Trial-20261111T073653Z-Y3sV3SCrDU-QQEnNUKWQYQ'
+  # - name: Production
+  #   short: P
+  #   capacity: 'Trial-20261111T073653Z-Y3sV3SCrDU-QQEnNUKWQYQ'
+  #   # capacity_business_domain: 'Trial-20261111T073653Z-Y3sV3SCrDU-QQEnNUKWQYQ'
+
+# --- Configuratie-workspace --------------------------------------------------
+# TOEGEVOEGD t.o.v. het aangeleverde voorbeeld (triage D2). De CONFIG-workspace
+# draagt de metadata-database en bestaat één keer per klant, niet één keer per
+# omgeving — hij past daarom niet in environments hierboven. Kwam uit
+# capacity_name_config in NB_SETUP_FMD cel 7.
+config_workspace:
+  capacity: 'Trial-20261111T073653Z-Y3sV3SCrDU-QQEnNUKWQYQ'
+
+# --- Spark compute -----------------------------------------------------------
+# Wordt door de setup-notebook naar src/ENV_FMD.Environment/Setting/Sparkcompute.yml
+# geschreven (triage V2). Conservatieve default die op elke capacity start; verhoog
+# bij een grotere capacity.
+#
+# Bewust geen override per omgeving: ENV_FMD.Environment wordt één keer gedeployed,
+# in de CONFIG-workspace, en door Dev/Test/Prod gedeeld. Een waarde per omgeving is
+# in die vorm niet uit te drukken. Zolang dat zo is, geldt deze sizing overal.
+spark:
+  # TOEGEVOEGD: stond op twee plekken (spark_version in cel 3 van beide setup-
+  # notebooks, runtime_version in Sparkcompute.yml). Nu één bron.
+  runtime_version: '2.0'
+  default:
+    driver_cores: 4
+    driver_memory: 28g
+    executor_cores: 4
+    executor_memory: 28g
+
+# --- Shortcuts (Gold -> Silver) ----------------------------------------------
+# NB_CREATE_SHORTCUTS legt shortcuts van de Gold-lakehouse naar de Silver-lakehouse.
+# De workspace- en lakehouse-ID's worden na deployment opgezocht en ingevuld; alleen
+# de schemanamen zijn een keuze. Leeg laten als je lakehouses zonder schema's gebruikt.
+# Met een lege ShortcutNames in het notebook (de standaard) maakt het per Silver-schema
+# één schema-shortcut; deze schemanamen gelden dan niet, en nieuwe Silver-tabellen
+# verschijnen vanzelf in Gold.
+shortcuts:
+  source_schema: ''   # schema in de Gold-lakehouse
+  target_schema: ''   # schema in de Silver-lakehouse
+
+# --- Framework-instellingen --------------------------------------------------
+framework:
+  # Schema-enabled lakehouses. Upstream had hier een lege string bij type Boolean —
+  # dat is geen geldige waarde (triage V3). true is de default; false is een
+  # legitieme klantkeuze, maar kies bij oplevering en verander daarna niet meer.
+  lakehouse_schema_enabled: true
+  # Demodata: de setup registreert de demo-entiteit [in].[customer] en maakt de tabel aan
+  # (NB_FMD_LOAD_DEMO_DATA). Standaard uit: een klantomgeving krijgt anders bij elke
+  # setup-run een demo-entiteit erbij. Zet op true voor een demo of een eerste kennismaking.
+  load_demo_data: true
+
+# --- Beveiliging -------------------------------------------------------------
+# Object-ID's van Entra-groepen die toegang krijgen tot de workspaces.
+# Laat op nullen staan tot ze bekend zijn; de setup-notebook slaat ze dan over.
+security:
+  admin_group_id: '00000000-0000-0000-0000-000000000000'
+  contributor_group_id: '00000000-0000-0000-0000-000000000000'
+  # Gereserveerd: het framework kent nog geen viewer-rol, dus deze waarde wordt
+  # op dit moment nergens toegepast. Bewust bewaard voor later.
+  viewer_group_id: '00000000-0000-0000-0000-000000000000'
+  # TOEGEVOEGD (triage D5). De rollijsten in de setup-notebooks kennen naast
+  # Groups ook een ServicePrincipal met contributor-rechten; zonder dit veld zou
+  # die toegang bij het omzetten naar het manifest wegvallen. Laat op nullen
+  # staan als je geen SP gebruikt.
+  service_principal_id: 'fdd7d4d8-2a7b-4c2e-9320-4e7dcdf096fa'
+
+# --- Developer-workspaces (ADR-011) ----------------------------------------
+# Voor setup/NB_SETUP_DEVELOPER_WORKSPACES. Elke Dev-workspace heeft een eigen
+# repository (ADR-011); een developer-workspace hangt aan een feature-branch daarin.
+#
+# prefix      : deel van de naam, DEV_<NAAM>_<prefix>_<TYPE>, bv. DEV_JAN_ACME_DATA.
+# capacity    : capaciteit voor nieuwe developer-workspaces.
+# git.owner   : GitHub-organisatie van de repo's per workspace.
+# git.connection_id : ID van de Fabric-connectie (GitHub, met PAT) waarmee workspaces
+#               aan git koppelen. De PAT moet bij alle repo's per workspace kunnen.
+# git.base_branch   : de branch waaraan de Dev-workspaces hangen.
+# git.repository    : naam van de repo per workspace. {pre_fix} is naming.framework_pre_fix,
+#               {domain} een business domain of naming.domain_name, {type} DATA/CODE/SEMANTIC/REPORTING.
+developer_workspaces:
+  prefix: '<kort voorvoegsel, bv. ACME>'
+  capacity: 'Trial-20261111T073653Z-Y3sV3SCrDU-QQEnNUKWQYQ'
+  git:
+    owner: '<github-organisatie>'
+    connection_id: '00000000-0000-0000-0000-000000000000'
+    base_branch: dev
+    repository: '{pre_fix}_{domain}_{type}'
+
+# --- Key Vault ---------------------------------------------------------------
+# TOEGEVOEGD. Kwam uit NB_SETUP_FMD cel 9. Dit zijn de NAMEN van de secrets,
+# niet de secrets zelf; de waarden worden tijdens de run uit Key Vault gehaald.
+key_vault:
+  name: 'kv-fmd-lennard'
+  secrets:
+    sql_sp_tenant_id: tenantid
+    sql_sp_client_id: sp-fmd-fabric-pipelines-app-id
+    sql_sp_secret: sp-fmd-fabric-pipelines-secret
