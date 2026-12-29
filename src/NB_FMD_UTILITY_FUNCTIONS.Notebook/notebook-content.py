@@ -54,31 +54,33 @@ def convert_small_numeric_columns_to_int(path):
     for name, dtype in changed_columns:
         print(f" - {name}: {dtype} -> integer")
 
-    # Cast columns
-    df = df.select(
-        *[
-            col(f.name).cast("integer").alias(f.name)
-            if isinstance(f.dataType, (ByteType, ShortType))
-            else col(f.name)
-            for f in df.schema.fields
-        ]
-    )
-
     base, ext = os.path.splitext(path)
     # Spark writes Parquet as a directory; avoid implying a single ".parquet" file
     converted_path = f"{base}_converted" if ext.lower() == ".parquet" else f"{base}_converted{ext}"
 
-    prev_native_enabled = spark.conf.get("spark.native.enabled", "true")
-    spark.conf.set("spark.native.enabled", "false")
-    try:
-        # Write parquet
-        (
-            df.write
-              .mode("overwrite")
-              .parquet(converted_path)
+    # Own session: notebooks started by runMultiple share one session, and switching native
+    # execution there breaks the queries the other notebooks are running at that moment.
+    session = spark.newSession()
+    session.conf.set("spark.native.enabled", "false")
+    # A new session does not inherit the settings NB_FMD_LOAD_LANDING_BRONZE made in the shared one
+    for key in ("int96RebaseModeInRead", "int96RebaseModeInWrite",
+                "datetimeRebaseModeInRead", "datetimeRebaseModeInWrite"):
+        session.conf.set(f"spark.sql.parquet.{key}", "CORRECTED")
+
+    # Cast columns and write parquet
+    small_columns = {name for name, _ in changed_columns}
+    source = session.read.parquet(path)
+    (
+        source.select(
+            *[
+                col(name).cast("integer").alias(name) if name in small_columns else col(name)
+                for name in source.columns
+            ]
         )
-    finally:
-        spark.conf.set("spark.native.enabled", prev_native_enabled)
+        .write
+        .mode("overwrite")
+        .parquet(converted_path)
+    )
 
     print(f"Converted parquet written to: {converted_path}")
 
